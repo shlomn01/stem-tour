@@ -1,0 +1,1381 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>מרכז כשירויות STEM — סיור תלת-ממדי</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800;900&family=Heebo:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --ink:#0b111c; --ink2:#141d2c; --line:#243149; --line2:#2f3f5d;
+    --txt:#eef2f9; --dim:#93a1bb; --dim2:#6f7d97;
+    --navy:#0e2143; --blue:#1b63c8; --teal:#0e9c8f; --green:#3e9b4f;
+    --orange:#e1731b; --magenta:#d9407f; --purple:#6b3fa0;
+
+    --display:"Rubik","Segoe UI",system-ui,sans-serif;
+    --body:"Heebo","Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overflow:hidden;background:#05080d;color:var(--txt);
+    font-family:var(--body);font-weight:400;font-size:14px;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+    -webkit-user-select:none;user-select:none}
+  canvas{display:block}
+  #view{position:fixed;inset:0}
+  h1,h2,h3,b,strong,.display{font-family:var(--display)}
+
+  /* ---------- loading ---------- */
+  #boot{position:fixed;inset:0;z-index:60;display:grid;place-items:center;
+    background:radial-gradient(130% 100% at 22% -10%,#16294a 0%,#080c14 62%,#05080d 100%);
+    transition:opacity .8s ease}
+  #boot.gone{opacity:0;pointer-events:none}
+  #bootin{display:flex;flex-direction:column;align-items:center;gap:20px;padding:24px;
+    max-width:min(560px,90vw);text-align:center}
+  #boot .mark{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;
+    background:conic-gradient(from 200deg,var(--teal),var(--blue),var(--purple),var(--orange),var(--teal));
+    font-family:var(--display);font-weight:900;font-size:17px;letter-spacing:.04em;color:#fff;
+    box-shadow:0 10px 40px rgba(27,99,200,.35)}
+  #boot h1{margin:0;font-size:clamp(21px,3.6vw,34px);font-weight:800;letter-spacing:-.02em;
+    line-height:1.22}
+  #boot p{margin:0;color:var(--dim);font-size:14.5px;line-height:1.7;font-weight:300;
+    max-width:44ch}
+  #boot .src{font-size:12px;color:var(--dim2);line-height:1.6;font-weight:300;
+    border-top:1px solid var(--line);padding-top:13px;margin-top:2px}
+  #bar{width:min(360px,72vw);height:3px;border-radius:99px;background:#1a2438;overflow:hidden}
+  #bar i{display:block;height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(90deg,var(--teal),var(--blue),var(--purple));
+    transition:width .3s ease}
+
+  /* ---------- chrome ---------- */
+  .panel{position:fixed;background:rgba(11,17,28,.80);backdrop-filter:blur(18px) saturate(1.2);
+    border:1px solid var(--line);border-radius:15px;
+    box-shadow:0 14px 44px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.04)}
+  #top{top:12px;right:12px;left:12px;display:flex;align-items:center;gap:9px;z-index:20;
+    pointer-events:none}
+  #top .panel,#top button{pointer-events:auto}
+  #brand{display:flex;align-items:center;gap:11px;padding:9px 15px 9px 13px}
+  #brand .dot{width:30px;height:30px;border-radius:9px;flex:0 0 auto;
+    background:conic-gradient(from 200deg,var(--teal),var(--blue),var(--purple),var(--orange),var(--teal))}
+  #brand b{font-size:14.5px;font-weight:700;line-height:1.2;letter-spacing:-.01em;display:block}
+  #brand span{display:block;font-size:11.5px;color:var(--dim);font-weight:300;margin-top:1px}
+  #spacer{flex:1}
+  .btn{appearance:none;border:1px solid var(--line);background:rgba(20,29,44,.88);color:var(--txt);
+    font-family:var(--body);font-size:13px;font-weight:500;padding:9px 14px;border-radius:11px;
+    cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;
+    transition:background .16s,border-color .16s,transform .16s;
+    backdrop-filter:blur(18px)}
+  .btn:hover{background:#1e2b42;border-color:var(--line2)}
+  .btn:active{transform:translateY(1px)}
+  .btn.on{background:linear-gradient(135deg,var(--blue),#123f8f);border-color:#3f7ae8;
+    box-shadow:0 6px 20px rgba(27,99,200,.35)}
+  .btn kbd{font-family:var(--body);font-size:10.5px;font-weight:500;color:var(--dim);
+    background:#0a1120;border:1px solid var(--line);border-radius:5px;padding:2px 5px}
+
+  /* ---------- zone card ---------- */
+  #zone{bottom:12px;right:12px;width:min(392px,calc(100vw - 24px));padding:16px 18px;z-index:20;
+    opacity:0;transform:translateY(12px);transition:.4s cubic-bezier(.16,.84,.24,1)}
+  #zone.show{opacity:1;transform:none}
+  #zone .head{display:flex;align-items:flex-start;gap:12px;margin-bottom:11px}
+  #zone .swatch{width:4px;border-radius:99px;align-self:stretch;min-height:42px;background:var(--blue)}
+  #zone .stage{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;
+    padding:2px 8px;border-radius:99px;margin-bottom:5px;font-family:var(--display)}
+  #zone h2{margin:0;font-size:18px;font-weight:700;line-height:1.28;letter-spacing:-.018em}
+  #zone .meta{font-size:11.5px;color:var(--dim);margin-top:5px;font-weight:300;
+    font-variant-numeric:tabular-nums;display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+  #zone .meta em{font-style:normal;color:var(--dim2)}
+  #zone .blurb{font-size:13px;line-height:1.72;color:#c6d1e2;margin:0 0 12px;font-weight:300}
+  #zone .kit{display:flex;flex-wrap:wrap;gap:5px}
+  #zone .kit i{font-style:normal;font-size:11px;font-weight:400;padding:4px 9px;border-radius:99px;
+    background:rgba(255,255,255,.045);border:1px solid var(--line);color:#b3c0d6}
+
+  /* ---------- minimap ---------- */
+  #mapwrap{bottom:12px;left:12px;padding:10px 10px 8px;z-index:20;line-height:0}
+  #map{border-radius:11px;width:216px;height:216px;display:block}
+  #mapwrap .cap{font-size:10px;color:var(--dim2);line-height:1.55;padding:8px 2px 0;
+    text-align:center;font-weight:300;font-variant-numeric:tabular-nums}
+
+  /* ---------- help ---------- */
+  #help{left:12px;top:66px;padding:13px 15px;z-index:20;font-size:12px;color:#b8c4d8;
+    max-width:238px;font-weight:300}
+  #help .ttl{font-family:var(--display);font-size:10.5px;font-weight:700;letter-spacing:.08em;
+    color:var(--dim2);margin-bottom:8px}
+  #help .row{display:flex;justify-content:space-between;gap:12px;align-items:center;
+    padding:3.5px 0}
+  #help .row b{font-weight:500;color:var(--txt);font-family:var(--body);font-size:12.5px}
+  #help kbd{font-family:var(--body);font-size:10.5px;font-weight:500;background:#0a1120;
+    border:1px solid var(--line);border-radius:5px;padding:2px 6px;color:#dbe4f2;
+    margin-inline-start:2px}
+  #help.hide{display:none}
+
+  #click{position:fixed;inset:0;display:grid;place-items:center;z-index:18;cursor:pointer;
+    background:rgba(5,8,13,.42);backdrop-filter:blur(3px)}
+  #click.gone{display:none}
+  /* Once you have been inside, the "click to move" prompt must NOT cover the
+     screen again: pressing Escape used to bring back a full-screen dim that
+     greyed out the toolbar too, so the tour and spaces buttons looked
+     disabled. After the first entry it shrinks to a pill at the bottom and
+     stops swallowing clicks. */
+  #click.resume{inset:auto 0 24px 0;display:block;place-items:unset;text-align:center;
+    background:none;backdrop-filter:none;pointer-events:none}
+  #click.resume div{display:inline-block;padding:9px 17px;font-size:12.5px;
+    pointer-events:auto;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  #click.resume small{display:none}
+
+  #fly{position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:22;
+    padding:7px 15px;border-radius:99px;font-size:12px;font-weight:600;
+    font-family:var(--display);letter-spacing:.01em;display:none;
+    background:linear-gradient(135deg,var(--blue),#123f8f);border:1px solid #4b86ee;
+    box-shadow:0 8px 26px rgba(27,99,200,.42)}
+  #fly.on{display:block}
+  #fly kbd{font-family:var(--body);font-size:10.5px;font-weight:600;
+    background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.22);
+    border-radius:5px;padding:2px 6px;margin:0 1px}
+  #click div{padding:16px 26px;border-radius:15px;background:rgba(11,17,28,.9);
+    border:1px solid var(--line);font-size:15px;font-weight:500;text-align:center;line-height:1.6}
+  #click small{display:block;color:var(--dim);font-size:12px;margin-top:6px;font-weight:300}
+
+  #stats{position:fixed;top:66px;right:12px;font-size:11px;color:var(--dim);z-index:20;
+    background:rgba(11,17,28,.72);border:1px solid var(--line);border-radius:9px;padding:6px 10px;
+    font-variant-numeric:tabular-nums;font-weight:400;backdrop-filter:blur(14px)}
+  #stats.hide{display:none}
+
+  /* ---------- zone menu ---------- */
+  #menu{position:fixed;top:62px;right:12px;width:274px;max-height:min(74vh,600px);overflow:auto;
+    padding:8px;z-index:30;display:none}
+  #menu.open{display:block}
+  #menu button{display:flex;width:100%;align-items:center;gap:10px;text-align:right;
+    background:none;border:0;color:var(--txt);font-family:var(--body);font-size:12.5px;
+    font-weight:400;padding:8px 10px;border-radius:9px;cursor:pointer}
+  #menu button:hover{background:rgba(255,255,255,.06)}
+  #menu button i{width:8px;height:8px;border-radius:99px;flex:0 0 auto}
+  #menu button u{margin-inline-start:auto;font-size:10.5px;color:var(--dim2);
+    text-decoration:none;font-variant-numeric:tabular-nums}
+  #menu .hdr{font-family:var(--display);font-size:10px;color:var(--dim2);
+    padding:9px 10px 5px;letter-spacing:.09em;font-weight:700}
+  #menu .note{font-size:10.5px;color:var(--dim2);padding:4px 10px 9px;line-height:1.55;
+    font-weight:300;border-bottom:1px solid var(--line);margin-bottom:3px}
+
+  #touch{position:fixed;inset:auto auto 20px 50%;transform:translateX(-50%);z-index:25;display:none}
+  @media (pointer:coarse){#touch{display:block}#help{display:none}}
+  #stick{width:120px;height:120px;border-radius:50%;background:rgba(11,17,28,.6);
+    border:1px solid var(--line)}
+  #stick i{display:block;width:46px;height:46px;border-radius:50%;position:relative;
+    inset:37px 0 0 37px;background:rgba(255,255,255,.22)}
+
+  @media (max-width:900px){
+    #mapwrap{display:none} #stats{display:none}
+    #zone{right:8px;left:8px;bottom:8px;width:auto;padding:13px 15px}
+    #zone .blurb{font-size:12.5px}
+  }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="boot"><div id="bootin">
+  <div class="mark">STEM</div>
+  <h1>מרכז כשירויות STEM אינטגרטיבי, רשותי</h1>
+  <p id="bootmsg">טוען את המודל התלת-ממדי…</p>
+  <div id="bar"><i></i></div>
+  <div class="src">התוכנית נגזרת מהתרשים הקונצנטרי שבעמ׳ 19 של מסמך התפיסה
+    ומתרשים ה-Hub שבעמ׳ 30: ליבה עגולה, טבעת ערך מוסף, רחוב טבעתי
+    ושתים-עשרה יחידות רדיאליות. הטבעות ממשיכות אל החוץ - שדרת מרחבים,
+    גן מדעים בן שתים-עשרה תחנות (עמ׳ 75) וחמישה מוסדות שותפים (עמ׳ 50).</div>
+</div></div>
+
+<div id="top">
+  <div class="panel" id="brand">
+    <div class="dot"></div>
+    <div><b>מרכז כשירויות STEM</b><span>סיור וירטואלי בקמפוס</span></div>
+  </div>
+  <div id="spacer"></div>
+  <button class="btn" id="btnTour">▶ סיור מונחה <kbd>Enter</kbd></button>
+  <button class="btn" id="btnZones">מרחבים <kbd>M</kbd></button>
+  <button class="btn" id="btnHelp">?</button>
+</div>
+
+<div class="panel" id="menu"></div>
+
+<div class="panel" id="help">
+  <div class="ttl">שליטה</div>
+  <div class="row"><b>תנועה</b><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · חצים</span></div>
+  <div class="row"><b>הסתכלות</b><span>עכבר</span></div>
+  <div class="row"><b>ריצה</b><span><kbd>Shift</kbd></span></div>
+  <div class="row"><b>קפיצה</b><span><kbd>רווח</kbd></span></div>
+  <div class="row"><b>מעוף</b><span><kbd>רווח</kbd> ×2 · <kbd>F</kbd></span></div>
+  <div class="row"><b>במעוף: מעלה/מטה</b><span><kbd>רווח</kbd> · <kbd>Shift</kbd></span></div>
+  <div class="row"><b>סיור מונחה</b><span><kbd>Enter</kbd></span></div>
+  <div class="row"><b>רשימת מרחבים</b><span><kbd>M</kbd></span></div>
+  <div class="row"><b>שחרור עכבר</b><span><kbd>Esc</kbd></span></div>
+</div>
+
+<div class="panel" id="fly">מצב מעוף · <kbd>רווח</kbd> מעלה · <kbd>Shift</kbd> מטה · <kbd>F</kbd> לכיבוי</div>
+
+<div id="stats" dir="ltr"></div>
+
+<div class="panel" id="zone">
+  <div class="head">
+    <div class="swatch" id="zsw"></div>
+    <div>
+      <span class="stage" id="zstage"></span>
+      <h2 id="zname">—</h2>
+      <div class="meta" id="zmeta"></div>
+    </div>
+  </div>
+  <p class="blurb" id="zblurb"></p>
+  <div class="kit" id="zkit"></div>
+</div>
+
+<div class="panel" id="mapwrap">
+  <canvas id="map" width="432" height="432"></canvas>
+  <div class="cap" id="mapcap"></div>
+</div>
+
+<div id="click"><div id="clicktxt">לחצו כדי להיכנס לסיור<small>WASD או חצים לתנועה · עכבר להסתכלות · רווח לקפיצה ·
+  רווח פעמיים למעוף · Enter לסיור מונחה · Esc לשחרור העכבר</small></div></div>
+
+<div id="touch"><div id="stick"><i></i></div></div>
+
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"
+}}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+const $ = s => document.querySelector(s);
+const bootmsg = $('#bootmsg'), bar = $('#bar i');
+const TAU = Math.PI * 2;
+
+/* ------------------------------------------------------------------ assets */
+const ASSETS = window.ASSET_URLS || {
+  glb: './assets/stem_center.glb',
+  meta: './assets/scene.json'
+};
+
+/* Blender is Z-up and the glTF is exported Y-up, so plan coordinates (bx,by)
+   land at (bx, height, -by) in the viewer. Every conversion goes through here.
+   The building is polar, so most placement is done in (radius, angle) and
+   converted once, here. */
+const B2T = (bx, by, h = 0) => new THREE.Vector3(bx, h, -by);
+const T2B = v => [v.x, -v.z];
+const POL = (r, a, h = 0) => new THREE.Vector3(r * Math.cos(a), h, -r * Math.sin(a));
+
+/* ------------------------------------------------------------------ renderer */
+const canvas = $('#view');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'high-performance'});
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.24;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;   // cheaper filter, 1k map
+
+let quality = 1;                       // scaled down automatically if slow
+function resize(){
+  const w = innerWidth, h = innerHeight;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6) * quality);
+  renderer.setSize(w, h, true);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8fb4da);
+scene.fog = new THREE.Fog(0xb7cfe8, 95, 260);
+
+const camera = new THREE.PerspectiveCamera(62, 1, 0.06, 420);
+
+/* soft indoor image-based light: does most of the work of making PBR read right */
+const pmrem = new THREE.PMREMGenerator(renderer);
+pmrem.compileEquirectangularShader();
+const envRT = pmrem.fromScene(new RoomEnvironment(), 0.035);
+scene.environment = envRT.texture;
+
+/* Daylight. The roof, the drum roof and the ceilings are excluded from shadow
+   casting (see tuneMaterials), so this single sun also lights the interior and
+   gives every object a contact shadow. Light "through the roof" is invisible
+   from inside, and it costs one shadow map instead of a second light with
+   layer masks. */
+const sun = new THREE.DirectionalLight(0xfff3e0, 2.72);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 60;
+// A directional light only needs its direction; its position decides where the
+// shadow box sits. Keeping the direction fixed and re-seating the light
+// straight up-sun from the player centres a tight box on the player -- sharp
+// shadows from a 1k map instead of a blurry 2k one covering the whole site.
+const SUN_DIR = new THREE.Vector3(-0.42, 0.83, 0.37).normalize();
+const SUN_DIST = 27;
+const S = 11;
+Object.assign(sun.shadow.camera, {left:-S, right:S, top:S, bottom:-S});
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.026;
+scene.add(sun, sun.target);
+renderer.shadowMap.autoUpdate = false;   // re-rendered on movement only
+
+scene.add(new THREE.HemisphereLight(0xd6e7fc, 0x7d7a68, 1.18));
+scene.add(new THREE.AmbientLight(0xe2ecf9, 0.22));
+
+/* ------------------------------------------------------------------ state */
+let META = null, NAV = null, ready = false;
+const zonesByKey = {};
+
+/* ------------------------------------------------------------------ nav grid */
+function makeNav(nav){
+  const raw = atob(nav.bits);
+  const bits = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bits[i] = raw.charCodeAt(i);
+  const {cell, nx, ny} = nav, [ox, oy] = nav.origin;
+  // packbits is MSB-first, matching numpy on the build side
+  const blocked = (bx, by) => {
+    const i = ((bx - ox) / cell) | 0, j = ((by - oy) / cell) | 0;
+    if (i < 0 || i >= nx || j < 0 || j >= ny) return true;
+    const k = j * nx + i;
+    return (bits[k >> 3] >> (7 - (k & 7))) & 1;
+  };
+  return {blocked, cell, nx, ny, ox, oy};
+}
+
+/* ------------------------------------------------------------------ signage */
+/* Hebrew set in a real webfont on a canvas, then hung on the building. The
+   font has to be loaded and parsed before the first fillText or the browser
+   silently falls back to a system face, so boot() awaits document.fonts. */
+function signTexture(text, accent, stage){
+  const W = 1024, H = 212, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f6f7fa'; g.fillRect(0, 0, W, H);
+  g.fillStyle = accent; g.fillRect(W - 13, 0, 13, H);
+  g.direction = 'rtl';
+  g.textBaseline = 'middle';
+
+  // the stage chip, small and set in the accent colour
+  let chipW = 0;
+  if (stage){
+    g.font = '700 46px Rubik, sans-serif';
+    g.textAlign = 'left';
+    const tw = g.measureText(stage).width;
+    chipW = tw + 46;
+    g.fillStyle = accent;
+    g.globalAlpha = 0.14;
+    g.beginPath();
+    g.roundRect(26, H/2 - 34, tw + 34, 68, 34);
+    g.fill();
+    g.globalAlpha = 1;
+    g.fillStyle = accent;
+    g.fillText(stage, 43, H/2 + 3);
+  }
+
+  g.fillStyle = '#111a28';
+  g.textAlign = 'right';
+  let size = 104;
+  const avail = W - 46 - chipW;
+  do { g.font = `700 ${size}px Rubik, sans-serif`; size -= 3; }
+  while (g.measureText(text).width > avail && size > 30);
+  g.fillText(text, W - 34, H / 2 + 4);
+
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+function plateTexture(text, accent){
+  const W = 512, H = 640, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f6f7fa'; g.fillRect(0, 0, W, H);
+  g.fillStyle = accent; g.fillRect(0, 0, W, 18);
+  g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = accent;
+  let size = 74;
+  do { g.font = `800 ${size}px Rubik, sans-serif`; size -= 2; }
+  while (g.measureText(text).width > W - 60 && size > 26);
+  const words = text.split(' ');
+  const lines = words.length > 2
+    ? [words.slice(0, Math.ceil(words.length/2)).join(' '),
+       words.slice(Math.ceil(words.length/2)).join(' ')]
+    : [text];
+  lines.forEach((ln, i) => g.fillText(ln, W/2, H*0.30 + i*size*1.22));
+  g.fillStyle = '#54627a';
+  g.font = '400 34px Heebo, sans-serif';
+  g.fillText('קהל יעד', W/2, H*0.70);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+function buildSigns(root){
+  const R = META.radii;
+  const geo = new THREE.PlaneGeometry(2.34, 0.48);
+
+  function hang(mesh, r, a, h, outward){
+    // inward normal in plan is (-cos a, -sin a); in viewer space that is
+    // (-cos a, 0, +sin a). Outward is the negation.
+    const s = outward ? -1 : 1;
+    mesh.position.set(r * Math.cos(a), h, -r * Math.sin(a));
+    mesh.lookAt(mesh.position.x - s * Math.cos(a), h, mesh.position.z + s * Math.sin(a));
+    mesh.renderOrder = 2;
+    scene.add(mesh);
+  }
+
+  for (const z of META.zones){
+    if (z.kind !== 'wedge') continue;
+    const a = (z.a[0] + z.a[1]) / 2;
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+      map: signTexture(z.he, z.accent, z.stage), toneMapped: false
+    }));
+    if (z.key === 'entry') hang(m, R.ext + 3.30, a, 3.72, true);
+    else hang(m, R.ring - 0.215, a, 2.86, false);
+  }
+
+  /* The campus signs. Their positions come from the model itself: outdoor.py
+     records where it stood each blank plate, and the plate is left visible
+     behind the text, so the sign is a real object with real typography on it
+     rather than a floating label. */
+  const ggeo = new THREE.PlaneGeometry(2.10, 0.44);
+  const pgeo2 = new THREE.PlaneGeometry(6.10, 1.00);
+  for (const z of META.zones){
+    if (z.kind !== 'garden' && z.kind !== 'partner') continue;
+    if (!z.sign) continue;
+    const [r, a, h] = z.sign;
+    const big = z.kind === 'partner';
+    const m = new THREE.Mesh(big ? pgeo2 : ggeo, new THREE.MeshBasicMaterial({
+      map: signTexture(z.he, z.accent, big ? '' : z.stage), toneMapped: false
+    }));
+    hang(m, r, a, h, false);
+  }
+
+  // the four target-audience totems of p. 19, standing on the colonnade piers
+  const pgeo = new THREE.PlaneGeometry(0.37, 1.14);
+  for (const au of (META.audiences || [])){
+    const m = new THREE.Mesh(pgeo, new THREE.MeshBasicMaterial({
+      map: plateTexture(au.he, au.color), toneMapped: false
+    }));
+    hang(m, 8.90 + 0.075, au.a, 2.60 * 0.60, true);
+  }
+
+  // the blank backing plates in the model are no longer needed
+  root.traverse(o => { if (o.isMesh && o.name.startsWith('SIGN_')) o.visible = false; });
+}
+
+/* ------------------------------------------------------------------ materials */
+function tuneMaterials(root){
+  /* Ground textures are read almost edge-on for most of the walk, and
+     without anisotropic filtering a lawn or a paved apron smears into
+     streaks a few metres ahead of your feet. This is the one filter setting
+     that visibly changes how the outdoors looks. */
+  const maxAniso = renderer.capabilities.getMaxAnisotropy();
+  const GROUND = ['grass', 'paving', 'asphalt', 'gravel', 'lawn_edge'];
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    let glassy = false, glow = false;
+    for (const m of mats){
+      if (!m) continue;
+      const n = (m.name || '').toLowerCase();
+      m.envMapIntensity = 1.68;
+      if (n.includes('glass') || n === 'net'){
+        glassy = true;
+        m.transparent = true;
+        m.side = THREE.DoubleSide;
+        m.metalness = 0;
+        m.depthWrite = false;
+        if (n === 'net'){
+          // safety netting is a fine mesh you see straight through; at the
+          // authored dark grey and 0.5 alpha it read as smoked glass instead
+          m.color.setRGB(0.42, 0.44, 0.46);
+          m.opacity = 0.30;
+          m.roughness = 0.85;
+          m.envMapIntensity = 0.8;
+        } else if (n.includes('sky')){
+          m.opacity = 0.09;               // clerestory and lantern: near clear
+          m.roughness = 0.03;
+          m.envMapIntensity = 2.6;
+        } else if (n.includes('office')){
+          // the partner institutions' windows, read only from outside: they
+          // want a reflective sheen over a dark reveal, not clarity
+          m.opacity = 0.62;
+          m.roughness = 0.07;
+          m.envMapIntensity = 2.2;
+        } else {
+          m.opacity = n.includes('dark') ? 0.42 : 0.16;
+          m.roughness = 0.04;
+          m.envMapIntensity = 2.4;
+        }
+      }
+      if (n.startsWith('lamp') || n === 'cove' || n.startsWith('led_') ||
+          n.startsWith('screen_')){
+        glow = true;
+        m.toneMapped = false;
+        if (m.emissiveIntensity !== undefined)
+          m.emissiveIntensity = n.startsWith('lamp') ? 2.2
+                              : n === 'cove' ? 1.5
+                              // exit and status LEDs are signage, not lamps:
+                              // at full strength they read as glowing slabs
+                              : n.startsWith('led_') ? 0.8
+                              : 1.15;
+      }
+      if (n === 'people'){
+        // one atlas texel per body part: nearest sampling keeps the swatches
+        // from bleeding into each other at the edges
+        if (m.map){ m.map.magFilter = THREE.NearestFilter; m.map.needsUpdate = true; }
+        m.roughness = 0.78;
+        m.envMapIntensity = 1.2;
+      }
+      if (GROUND.includes(n) || n.startsWith('floor_')){
+        m.envMapIntensity = n.startsWith('floor_') ? 1.8 : 1.1;
+        for (const k of ['map', 'roughnessMap', 'normalMap'])
+          if (m[k]){ m[k].anisotropy = maxAniso; m[k].needsUpdate = true; }
+      }
+    }
+    o.castShadow = !(glassy || glow);
+    o.receiveShadow = !glassy;
+    o.frustumCulled = true;
+    // roof, drum roof and ceilings never cast: that is what lets the one sun
+    // light the inside of the rotunda
+    if (o.name.startsWith('roofing__')) o.castShadow = false;
+  });
+}
+
+/* ------------------------------------------------------------------ walking */
+const player = {
+  pos: new THREE.Vector3(),      // three-space, y = eye height
+  vel: new THREE.Vector3(),
+  yaw: 0, pitch: 0,
+  bob: 0,
+  vy: 0,                         // vertical speed, m/s
+  onGround: true,
+  fly: false
+};
+/* Keyed by ACTION ('fwd', 'run', 'up'...), never by character -- see the
+   keydown handler for why that matters on a Hebrew keyboard. */
+const keys = Object.create(null);
+let locked = false, tour = null, entered = false;
+
+const SPEED = 2.05, RUN = 3.9, ACCEL = 13, DAMP = 9.5;
+const FLY_SPEED = 7.4, FLY_LIFT = 5.6;
+const GRAVITY = 21.0, JUMP_V = 5.9;     // apex ~0.83 m, a human jump
+/* Above the studio roofs there is nothing left to walk into, so horizontal
+   collision switches off up there. That is what lets you fly out over the
+   roof and drop back in through the oculus. */
+const FLY_FREE_Y = 5.0;
+const CEIL = 62.0;
+
+function tryMove(dx, dz){
+  const p = player.pos;
+  if (player.fly && p.y > FLY_FREE_Y){ p.x += dx; p.z += dz; return; }
+  const nb = (x, z) => NAV.blocked(x, -z);
+  if (!nb(p.x + dx, p.z + dz)){ p.x += dx; p.z += dz; return; }
+  // slide along whichever axis is still free, so walls never feel sticky
+  if (!nb(p.x + dx, p.z)) p.x += dx;
+  if (!nb(p.x, p.z + dz)) p.z += dz;
+}
+
+function setFly(on){
+  if (player.fly === on) return;
+  player.fly = on;
+  player.vy = 0;
+  if (!on) player.onGround = false;      // and then fall from wherever you are
+  $('#fly').classList.toggle('on', on);
+}
+
+function walk(dt){
+  const want = new THREE.Vector3();
+  if (keys.fwd)   want.z -= 1;      // -Z is camera forward
+  if (keys.back)  want.z += 1;
+  if (keys.left)  want.x -= 1;
+  if (keys.right) want.x += 1;
+  if (touchVec.lengthSq() > 0.02){ want.x += touchVec.x; want.z += touchVec.y; }
+
+  const target = new THREE.Vector3();
+  if (want.lengthSq() > 0){
+    want.normalize();
+    // Shift means "descend" while flying, so it must not also mean "run"
+    const s = player.fly ? FLY_SPEED : (keys.run ? RUN : SPEED);
+    /* Rotate the wish vector by the camera's yaw about Y. The camera is built
+       with rotateY(yaw), so its forward is R_y(yaw) * (0,0,-1) and its right
+       is R_y(yaw) * (1,0,0); the wish vector has to use the SAME matrix:
+         x' =  x*cos + z*sin
+         z' = -x*sin + z*cos
+       Using the transpose here is the classic mirror bug: forward stays
+       correct at yaw 0 but flips sign as you turn, so "forward" becomes
+       "backward" once you have looked round. */
+    const cos = Math.cos(player.yaw), sin = Math.sin(player.yaw);
+    target.set((want.x * cos + want.z * sin) * s, 0,
+               (-want.x * sin + want.z * cos) * s);
+  }
+  player.vel.lerp(target, 1 - Math.exp(-(target.lengthSq() > 0 ? ACCEL : DAMP) * dt));
+  if (player.vel.lengthSq() > 1e-6) tryMove(player.vel.x * dt, player.vel.z * dt);
+
+  /* ---- the vertical axis: jump, fall, or fly.
+     Ground is flat at z = 0 over the whole campus, so "on the ground" simply
+     means the eye is back at META.eye. */
+  const floor = META.eye;
+  if (player.fly){
+    let v = 0;
+    if (keys.up) v += 1;
+    if (keys.down || keys.run) v -= 1;          // Shift descends, as in a game
+    player.vy += (v * FLY_LIFT - player.vy) * Math.min(1, dt * 9);
+    player.pos.y = Math.max(floor, Math.min(CEIL, player.pos.y + player.vy * dt));
+    if (player.pos.y <= floor + 1e-4 && v <= 0) player.vy = 0;
+  } else {
+    if (keys.up && player.onGround){ player.vy = JUMP_V; player.onGround = false; }
+    player.vy -= GRAVITY * dt;
+    player.pos.y += player.vy * dt;
+    if (player.pos.y <= floor){
+      player.pos.y = floor; player.vy = 0; player.onGround = true;
+    }
+  }
+
+  // gentle head bob, scaled by speed -- enough to feel like walking, not seasick
+  const sp = Math.hypot(player.vel.x, player.vel.z);
+  player.bob += dt * sp * 8.5;
+  if (player.onGround && !player.fly)
+    player.pos.y = floor + Math.sin(player.bob) * Math.min(sp, 4) * 0.0075;
+}
+
+/* ------------------------------------------------------------------ students */
+/* Each walker exports as three meshes with the legs' origins at the hip. Here
+   they are re-parented into one group per person; the group is moved along its
+   lane and turned to face travel, the legs swing about their hips and the body
+   bobs on the same phase. Three objects and a sine wave is all a convincing
+   walk cycle needs at this distance. */
+const walkers = [];
+const STRIDE = 0.72;                    // metres per step
+
+function buildWalkers(root){
+  for (const w of (META.walkers || [])){
+    const body = root.getObjectByName(w.name + '_body');
+    if (!body) continue;
+    const legL = root.getObjectByName(w.name + '_legL');
+    const legR = root.getObjectByName(w.name + '_legR');
+    const g = new THREE.Group();
+    scene.add(g);
+    for (const o of [body, legL, legR]) if (o) g.add(o);
+    const item = {...w, g, body, legL, legR, s: 0};
+    if (w.kind === 'ring'){
+      item.a0 = w.phase * TAU;
+      item.s = 0;
+    } else {
+      item.s = w.phase * (w.r0 - w.r1);
+    }
+    walkers.push(item);
+  }
+}
+
+function moveWalkers(dt){
+  for (const w of walkers){
+    w.s += w.speed * dt;
+    let bx, by, hx, hy;
+    if (w.kind === 'ring'){
+      const a = w.a0 + w.dir * w.s / w.radius;
+      bx = w.radius * Math.cos(a);
+      by = w.radius * Math.sin(a);
+      hx = -Math.sin(a) * w.dir;
+      hy = Math.cos(a) * w.dir;
+    } else {
+      // in and out along the entrance axis, turning round at each end
+      const span = w.r0 - w.r1;
+      const u = ((w.s % (2 * span)) + 2 * span) % (2 * span);
+      const inward = u < span;
+      const r = inward ? w.r0 - u : w.r1 + (u - span);
+      const a = Math.PI + w.offset / r;
+      bx = r * Math.cos(a);
+      by = r * Math.sin(a);
+      hx = (inward ? -1 : 1) * Math.cos(a);
+      hy = (inward ? -1 : 1) * Math.sin(a);
+    }
+    const ph = w.s / STRIDE * Math.PI;
+    w.g.position.set(bx, Math.abs(Math.cos(ph)) * 0.021, -by);
+    // the figures are modelled facing -Y in plan, which is +Z here, so the
+    // heading angle is atan2 of the viewer-space direction against +Z
+    w.g.rotation.y = Math.atan2(hx, -hy);
+    const sw = Math.sin(ph) * 0.40;
+    if (w.legL) w.legL.rotation.x = sw;
+    if (w.legR) w.legR.rotation.x = -sw;
+    if (w.body) w.body.rotation.z = Math.sin(ph) * 0.022;
+  }
+}
+
+/* ------------------------------------------------------------------ guided tour */
+const easeInOut = t => t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+
+/* The path itself is routed at build time with A* over the same nav grid the
+   walking collision uses, then simplified and corner-rounded. The viewer just
+   follows the polyline, so the tour physically walks the building instead of
+   gliding through furniture. */
+let route = null;
+
+/* yaw 0 looks toward plan +Y; camera forward at yaw t is (-sin t, cos t) in
+   plan space, so aiming at a point means t = atan2(-dx, dy). */
+function aimAt(bx, by, fromB){
+  const dx = bx - fromB[0], dy = by - fromB[1];
+  return {yaw: Math.atan2(-dx, dy), pitch: 0};
+}
+
+function buildRoute(){
+  const R = META.route;
+  if (!R || !R.path || R.path.length < 2) return null;
+  const pts = R.path;
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++)
+    cum.push(cum[i-1] + Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]));
+  const stops = R.stops.map(st => ({...st, s: cum[Math.min(st.index, cum.length-1)]}));
+  return {pts, cum, total: cum[cum.length-1], stops};
+}
+
+function atArc(s){
+  const {pts, cum} = route;
+  s = Math.max(0, Math.min(route.total, s));
+  let lo = 0, hi = cum.length - 1;
+  while (lo < hi - 1){ const m = (lo + hi) >> 1; (cum[m] <= s) ? lo = m : hi = m; }
+  const seg = cum[hi] - cum[lo] || 1;
+  const k = (s - cum[lo]) / seg;
+  return {
+    x: pts[lo][0] + (pts[hi][0]-pts[lo][0]) * k,
+    y: pts[lo][1] + (pts[hi][1]-pts[lo][1]) * k,
+    tx: pts[hi][0] - pts[lo][0],
+    ty: pts[hi][1] - pts[lo][1]
+  };
+}
+
+const TOUR_SPEED = 1.45, DWELL = 3.4, EASE_IN = 2.2;
+
+function startTour(){
+  route = route || buildRoute();
+  if (!route){ return; }
+  // join the route at whichever point is closest, so it never lurches
+  const [bx, by] = T2B(player.pos);
+  let best = 0, bd = 1e9;
+  route.pts.forEach((p, i) => {
+    const d = (p[0]-bx)**2 + (p[1]-by)**2;
+    if (d < bd){ bd = d; best = i; }
+  });
+  const s = route.cum[best];
+  tour = {s, dir: 1, dwell: 0, nextStop: nextStopIndex(s, 1)};
+  setFly(false);
+  $('#btnTour').classList.add('on');
+  $('#btnTour').innerHTML = '■ עצירת סיור <kbd>Enter</kbd>';
+}
+function stopTour(){
+  tour = null;
+  $('#btnTour').classList.remove('on');
+  $('#btnTour').innerHTML = '▶ סיור מונחה <kbd>Enter</kbd>';
+}
+
+function nextStopIndex(s, dir){
+  const st = route.stops;
+  if (dir > 0){
+    for (let i = 0; i < st.length; i++) if (st[i].s > s + 0.25) return i;
+    return -1;
+  }
+  for (let i = st.length - 1; i >= 0; i--) if (st[i].s < s - 0.25) return i;
+  return -1;
+}
+
+function easeYaw(targetYaw, dt, rate){
+  let d = ((targetYaw - player.yaw + Math.PI*3) % (Math.PI*2)) - Math.PI;
+  player.yaw += d * Math.min(1, dt * rate);
+}
+
+function runTour(dt){
+  const st = route.stops;
+  const stop = tour.nextStop >= 0 ? st[tour.nextStop] : null;
+
+  if (tour.dwell > 0){
+    tour.dwell -= dt;
+    const p = atArc(tour.s);
+    player.pos.set(p.x, META.eye, -p.y);
+    const cur = st[tour.atStop];
+    if (cur) easeYaw(aimAt(cur.look[0], cur.look[1], [p.x, p.y]).yaw, dt, 2.4);
+    player.pitch += (0 - player.pitch) * Math.min(1, dt * 2.0);
+    if (tour.dwell <= 0){
+      tour.nextStop = nextStopIndex(tour.s, tour.dir);
+      if (tour.nextStop < 0){                 // reached an end: walk back
+        tour.dir *= -1;
+        tour.nextStop = nextStopIndex(tour.s, tour.dir);
+      }
+    }
+    return;
+  }
+
+  // ease down as we approach the stop, so arrivals settle instead of jolting
+  let v = TOUR_SPEED;
+  if (stop){
+    const remain = Math.abs(stop.s - tour.s);
+    if (remain < EASE_IN) v *= Math.max(0.22, remain / EASE_IN);
+  }
+  tour.s += v * dt * tour.dir;
+
+  if (stop && ((tour.dir > 0 && tour.s >= stop.s) || (tour.dir < 0 && tour.s <= stop.s))){
+    tour.s = stop.s;
+    tour.dwell = DWELL;
+    tour.atStop = tour.nextStop;
+  }
+  tour.s = Math.max(0, Math.min(route.total, tour.s));
+
+  const p = atArc(tour.s);
+  player.pos.set(p.x, META.eye, -p.y);
+
+  // look along travel, blending toward the stop's view as we arrive
+  const heading = aimAt(p.x + p.tx * tour.dir, p.y + p.ty * tour.dir, [p.x, p.y]).yaw;
+  let want = heading;
+  if (stop){
+    const remain = Math.abs(stop.s - tour.s);
+    if (remain < 3.0){
+      const look = aimAt(stop.look[0], stop.look[1], [p.x, p.y]).yaw;
+      const w = 1 - remain / 3.0;
+      let d = ((look - heading + Math.PI*3) % (Math.PI*2)) - Math.PI;
+      want = heading + d * w;
+    }
+  }
+  easeYaw(want, dt, 2.8);
+  player.pitch += (0 - player.pitch) * Math.min(1, dt * 1.6);
+}
+
+/* ------------------------------------------------------------------ zone HUD */
+let curZone = null;
+
+function inArc(a, a0, a1){
+  const norm = x => ((x % TAU) + TAU) % TAU;
+  const A = norm(a), L = norm(a0), Rr = norm(a1);
+  return (Rr <= L) ? (A >= L || A < Rr) : (A >= L && A < Rr);
+}
+
+/* Spaces nest -- a wedge, then an alcove, then the ring street, then the hub --
+   so scene.json lists them in test order and the first match wins. */
+function zoneAt(bx, by){
+  const r = Math.hypot(bx, by), a = Math.atan2(by, bx);
+  for (const z of META.zones){
+    if (r < z.r[0] || r > z.r[1]) continue;
+    if (z.a[1] - z.a[0] >= TAU - 1e-3) return z;
+    if (inArc(a, z.a[0], z.a[1])) return z;
+  }
+  return null;
+}
+
+function showZone(z){
+  if (z === curZone) return;
+  curZone = z;
+  const card = $('#zone');
+  if (!z){ card.classList.remove('show'); return; }
+  $('#zsw').style.background = z.accent;
+  const chip = $('#zstage');
+  chip.textContent = z.stage || '';
+  chip.style.display = z.stage ? 'inline-block' : 'none';
+  chip.style.color = z.accent;
+  chip.style.background = z.accent + '22';
+  $('#zname').textContent = z.he;
+  $('#zmeta').innerHTML =
+    `<span dir="rtl">${z.area} מ&quot;ר</span><em>·</em>` +
+    `<span dir="ltr">${z.en}</span><em>·</em><span dir="rtl">${z.doc}</span>`;
+  $('#zblurb').textContent = z.blurb;
+  $('#zkit').innerHTML = z.kit.map(k => `<i>${k}</i>`).join('');
+  card.classList.add('show');
+}
+
+/* ------------------------------------------------------------------ minimap */
+/* A round building deserves a round plan. This draws the actual concentric
+   diagram: the twelve wedges in their stage colours, the five added-value
+   petals, the ring street and the oculus. */
+const map = $('#map'), mg = map.getContext('2d');
+/* Two scales. Inside and on the apron the map shows the building, because
+   that is what you need; step out into the garden or take off and it pulls
+   back to the whole campus, so you can see where the partner institutions
+   are. Switching on distance and on altitude, with hysteresis so it does not
+   flicker while you stand on the boundary. */
+let mapWide = false;
+function drawMap(){
+  const R = META.radii;
+  const [mbx, mby] = T2B(player.pos);
+  const mr = Math.hypot(mbx, mby);
+  if (!mapWide && (mr > R.site + 1.0 || player.pos.y > 14)) mapWide = true;
+  else if (mapWide && mr < R.site - 2.5 && player.pos.y < 11) mapWide = false;
+  const span = mapWide ? (R.campus || R.site) : (R.site - 1.0);
+  const W = map.width, H = map.height, pad = 8;
+  const s = (Math.min(W, H) - pad*2) / (2 * span);
+  const cx = W/2, cy = H/2;
+  const px = bx => cx + bx * s;
+  const py = by => cy - by * s;
+  const ring = (r0, r1, a0, a1, fill) => {
+    mg.beginPath();
+    mg.arc(cx, cy, r1*s, -a1, -a0);
+    mg.arc(cx, cy, r0*s, -a0, -a1, true);
+    mg.closePath();
+    mg.fillStyle = fill; mg.fill();
+  };
+
+  mg.clearRect(0, 0, W, H);
+  mg.fillStyle = '#080d16'; mg.fillRect(0, 0, W, H);
+  // campus, apron, building footprint
+  if (mapWide && R.campus){
+    mg.beginPath(); mg.arc(cx, cy, R.campus*s, 0, TAU);
+    mg.fillStyle = 'rgba(62,155,79,.13)'; mg.fill();
+    mg.strokeStyle = 'rgba(150,190,160,.28)'; mg.lineWidth = 1;
+    mg.stroke();
+  }
+  mg.beginPath(); mg.arc(cx, cy, (R.site-1.0)*s, 0, TAU);
+  mg.fillStyle = 'rgba(62,155,79,.10)'; mg.fill();
+  mg.beginPath(); mg.arc(cx, cy, R.ext*s, 0, TAU);
+  mg.fillStyle = 'rgba(255,255,255,.05)'; mg.fill();
+
+  if (mapWide){
+    // the promenade, then the twelve garden stations in their stage colours
+    if (R.prom){
+      ring(R.prom[0], R.prom[1], 0, TAU, 'rgba(190,214,246,.20)');
+    }
+    for (const z of META.zones){
+      const on = curZone && curZone.key === z.key;
+      if (z.kind === 'garden' && R.garden)
+        ring(28.6, R.garden[1], z.a[0]+0.012, z.a[1]-0.012,
+             on ? z.accent : z.accent + '4d');
+      else if (z.kind === 'partner')
+        ring(R.partner, z.r[1] - 1.0, z.a[0]+0.02, z.a[1]-0.02,
+             on ? z.accent : z.accent + '77');
+    }
+  }
+
+  for (const z of META.zones){
+    const on = curZone && curZone.key === z.key;
+    if (mapWide && z.kind !== 'wedge') continue;
+    if (z.kind === 'wedge'){
+      ring(R.ring, R.ext, z.a[0], z.a[1], on ? z.accent : z.accent + '55');
+      mg.strokeStyle = 'rgba(8,13,22,.9)'; mg.lineWidth = 1.4;
+      for (const a of z.a){
+        mg.beginPath();
+        mg.moveTo(px(R.ring*Math.cos(a)), py(R.ring*Math.sin(a)));
+        mg.lineTo(px(R.ext*Math.cos(a)), py(R.ext*Math.sin(a)));
+        mg.stroke();
+      }
+    } else if (z.kind === 'alcove'){
+      ring(R.core + 0.2, R.value - 0.2, z.a[0], z.a[1],
+           on ? z.accent : z.accent + '4d');
+    }
+  }
+  // the ring street, then the hub
+  if (!mapWide){
+  const rs = curZone && curZone.key === 'ring';
+  ring(R.value, R.ring, 0, TAU, rs ? 'rgba(190,214,246,.42)' : 'rgba(190,214,246,.16)');
+  const hs = curZone && curZone.key === 'hub';
+  mg.beginPath(); mg.arc(cx, cy, R.core*s, 0, TAU);
+  mg.fillStyle = hs ? 'rgba(140,102,196,.5)' : 'rgba(107,63,160,.35)'; mg.fill();
+  mg.beginPath(); mg.arc(cx, cy, R.oculus*s, 0, TAU);
+  mg.fillStyle = 'rgba(226,236,249,.30)'; mg.fill();
+  }
+
+  // students on the ring, so the plan shows the place is in use
+  mg.fillStyle = 'rgba(255,214,120,.85)';
+  for (const w of walkers){
+    const p = w.g.position;
+    mg.beginPath(); mg.arc(px(p.x), py(-p.z), 1.7, 0, TAU); mg.fill();
+  }
+
+  // north tick
+  mg.fillStyle = '#5d6b84';
+  mg.font = '600 11px Rubik, sans-serif';
+  mg.textAlign = 'center';
+  mg.fillText('צ', cx, pad + 10);
+  mg.fillStyle = '#4c586e';
+  mg.font = '500 10px Rubik, sans-serif';
+  mg.fillText(mapWide ? 'הקמפוס · 108 מ׳' : 'המבנה · 48 מ׳', cx, H - pad + 1);
+
+  // the visitor and their view cone
+  const [bx, by] = T2B(player.pos);
+  mg.save();
+  mg.translate(px(bx), py(by));
+  mg.rotate(-player.yaw);
+  const g = mg.createLinearGradient(0, 0, 0, 42);
+  g.addColorStop(0, 'rgba(150,205,255,.6)'); g.addColorStop(1, 'rgba(150,205,255,0)');
+  mg.fillStyle = g;
+  mg.beginPath(); mg.moveTo(0, 0);
+  mg.arc(0, 0, 42, -Math.PI/2 - 0.5, -Math.PI/2 + 0.5); mg.closePath(); mg.fill();
+  mg.restore();
+  mg.fillStyle = '#f2f7ff';
+  mg.beginPath(); mg.arc(px(bx), py(by), 3.4, 0, TAU); mg.fill();
+  mg.strokeStyle = 'rgba(0,0,0,.5)'; mg.lineWidth = 1;
+  mg.stroke();
+}
+
+/* ------------------------------------------------------------------ input */
+addEventListener('resize', resize);
+
+/* Keys are read from e.code -- the PHYSICAL key -- and not from e.key.
+   e.key is the character the active layout produces, so on a Hebrew keyboard
+   the W key reports '׳' and A reports 'ש'. keys['w'] was therefore never set
+   and only the arrows moved you. e.code is layout-independent; the e.key map
+   below is a fallback for the handful of environments that do not report it. */
+const ACTION = {
+  KeyW:'fwd',   ArrowUp:'fwd',    KeyS:'back',  ArrowDown:'back',
+  KeyA:'left',  ArrowLeft:'left', KeyD:'right', ArrowRight:'right',
+  ShiftLeft:'run', ShiftRight:'run',
+  Space:'up',   ControlLeft:'down', ControlRight:'down', KeyC:'down'
+};
+const ACTION_KEY = {
+  w:'fwd', s:'back', a:'left', d:'right', shift:'run', ' ':'up',
+  arrowup:'fwd', arrowdown:'back', arrowleft:'left', arrowright:'right',
+  // the same physical keys as they come out of the Hebrew layout
+  '׳':'fwd', "'":'fwd', 'ש':'left', 'ד':'back', 'ג':'right', 'ב':'down'
+};
+// command keys, likewise by physical code with a Hebrew-layout fallback
+const CMD = {KeyF:'fly', KeyT:'tour', KeyM:'menu', KeyH:'help'};
+const CMD_KEY = {f:'fly', t:'tour', m:'menu', h:'help',
+                 'כ':'fly', 'א':'tour', 'צ':'menu', 'י':'help'};
+
+const act = e => ACTION[e.code] ||
+                 ACTION_KEY[(e.key || '').toLowerCase()] || ACTION_KEY[e.key];
+
+let lastJumpTap = 0;
+addEventListener('keydown', e => {
+  const a = act(e);
+  if (a){
+    keys[a] = true;
+    if (a === 'up' || a === 'down' || a === 'fwd' || a === 'back') e.preventDefault();
+  }
+  if (e.repeat) return;
+
+  // double-tap the jump key to take off, exactly as in Minecraft
+  if (a === 'up'){
+    const t = performance.now();
+    if (t - lastJumpTap < 320) setFly(!player.fly);
+    lastJumpTap = t;
+  }
+
+  const c = CMD[e.code] || CMD_KEY[(e.key || '').toLowerCase()];
+  if (c === 'fly') setFly(!player.fly);
+  else if (c === 'tour') tour ? stopTour() : startTour();
+  else if (c === 'menu') toggleMenu();
+  else if (c === 'help') toggleHelp();
+  if (e.code === 'Enter' || e.code === 'NumpadEnter'){
+    e.preventDefault(); tour ? stopTour() : startTour();
+  }
+  if (e.code === 'Escape' || e.key === 'Escape') document.exitPointerLock?.();
+});
+addEventListener('keyup', e => { const a = act(e); if (a) keys[a] = false; });
+// losing focus mid-stride leaves a key stuck down and the visitor drifting
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+/* requestPointerLock returns a promise in current browsers and rejects if
+   the document is not eligible (no user gesture, not focused). Unhandled,
+   that rejection lands in the console as an error on a perfectly normal
+   click, so every call goes through here. */
+function grabMouse(){
+  if (!ready) return;
+  try {
+    const p = canvas.requestPointerLock();
+    if (p && p.catch) p.catch(() => {});
+  } catch (e) { /* older browsers throw instead */ }
+}
+canvas.addEventListener('click', grabMouse);
+$('#click').addEventListener('click', grabMouse);
+document.addEventListener('pointerlockchange', () => {
+  locked = document.pointerLockElement === canvas;
+  if (locked){ entered = true; toggleMenu(false); }
+  else for (const k in keys) keys[k] = false;   // no keyup arrives on unlock
+  const c = $('#click');
+  c.classList.toggle('gone', locked);
+  if (entered && !c.classList.contains('resume')){
+    c.classList.add('resume');
+    $('#clicktxt').textContent = 'לחצו על המסך כדי לחזור לתנועה';
+  }
+});
+addEventListener('mousemove', e => {
+  if (!locked) return;
+  if (tour) stopTour();
+  player.yaw -= e.movementX * 0.0022;
+  player.pitch = Math.max(-1.25, Math.min(1.25, player.pitch - e.movementY * 0.0022));
+});
+
+/* drag-to-look and a thumb stick for touch */
+const touchVec = new THREE.Vector2();
+let lastTouch = null;
+canvas.addEventListener('touchstart', e => { lastTouch = e.touches[0]; }, {passive:true});
+canvas.addEventListener('touchmove', e => {
+  const t = e.touches[0];
+  if (lastTouch){
+    if (tour) stopTour();
+    player.yaw -= (t.clientX - lastTouch.clientX) * 0.006;
+    player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - (t.clientY - lastTouch.clientY) * 0.006));
+  }
+  lastTouch = t;
+}, {passive:true});
+canvas.addEventListener('touchend', () => { lastTouch = null; }, {passive:true});
+
+const stick = $('#stick'), knob = stick.querySelector('i');
+let stickId = null;
+stick.addEventListener('touchstart', e => { stickId = e.changedTouches[0].identifier; e.preventDefault(); });
+stick.addEventListener('touchmove', e => {
+  for (const t of e.changedTouches){
+    if (t.identifier !== stickId) continue;
+    const r = stick.getBoundingClientRect();
+    let dx = (t.clientX - (r.left + r.width/2)) / (r.width/2);
+    let dy = (t.clientY - (r.top + r.height/2)) / (r.height/2);
+    const L = Math.hypot(dx, dy) || 1;
+    if (L > 1){ dx /= L; dy /= L; }
+    touchVec.set(dx, dy);
+    knob.style.transform = `translate(${dx*32}px,${dy*32}px)`;
+    if (tour) stopTour();
+  }
+  e.preventDefault();
+});
+const stickEnd = () => { stickId = null; touchVec.set(0,0); knob.style.transform = ''; };
+stick.addEventListener('touchend', stickEnd);
+stick.addEventListener('touchcancel', stickEnd);
+
+/* The toolbar has to be usable from inside the tour, so every button has a
+   key, and opening the list releases the mouse for you -- while the pointer
+   is captured a click cannot reach a button at all. */
+function toggleHelp(){
+  $('#help').classList.toggle('hide');
+  $('#stats').classList.toggle('hide');
+}
+function toggleMenu(force){
+  const m = $('#menu');
+  const open = force === undefined ? !m.classList.contains('open') : force;
+  m.classList.toggle('open', open);
+  if (open) document.exitPointerLock?.();
+}
+$('#btnTour').addEventListener('click', () => { tour ? stopTour() : startTour(); });
+$('#btnHelp').addEventListener('click', toggleHelp);
+$('#btnZones').addEventListener('click', e => { e.stopPropagation(); toggleMenu(); });
+addEventListener('click', e => {
+  if (!$('#menu').contains(e.target) && e.target !== $('#btnZones'))
+    $('#menu').classList.remove('open');
+});
+
+const GROUPS = [
+  ['הליבה והרחוב הטבעתי', z => z.kind === 'hub' || z.kind === 'ring'],
+  ['טבעת הערך המוסף · עמ׳ 19', z => z.kind === 'alcove'],
+  ['אחד עשר המרחבים · פרק 11.2', z => z.kind === 'wedge'],
+  ['גן המדעים · עמ׳ 75', z => z.kind === 'garden'],
+  ['מוסדות שותפים · עמ׳ 50', z => z.kind === 'partner']
+];
+
+function buildMenu(){
+  const m = $('#menu');
+  const a = META.areas;
+  let html = `<div class="hdr">קפיצה למרחב</div>
+    <div class="note">פרוגרמה ${a.programme} מ&quot;ר מול יעד ~${a.target} מ&quot;ר
+      במסמך · אולם מרכזי ציבורי ${a.rotunda} מ&quot;ר · ${a.gross} מ&quot;ר בנוי ·
+      גן מדעים ${a.garden} מ&quot;ר · קמפוס ${a.campus} מ&quot;ר</div>`;
+  for (const [title, test] of GROUPS){
+    const zs = META.zones.filter(test);
+    if (!zs.length) continue;
+    html += `<div class="hdr">${title}</div>` + zs.map(z =>
+      `<button data-k="${z.key}"><i style="background:${z.accent}"></i>
+        <span>${z.he}</span><u dir="rtl">${z.area} מ&quot;ר</u></button>`).join('');
+  }
+  m.innerHTML = html;
+  /* Where to stand when you jump to a space, and what to look at from there.
+     The standing point has to be INSIDE the space, or the info card names
+     whatever you are actually standing in -- an earlier version put every
+     studio's point 0.9 m outside its door, which is the ring street, so
+     clicking "makerspace" showed you the ring street. */
+  const standIn = z => {
+    const a = z.kind === 'hub' ? 200 * Math.PI / 180
+                               : (z.a[0] + z.a[1]) / 2;
+    const r = z.kind === 'wedge'   ? z.r[0] + 1.90   // through the door
+            : z.kind === 'alcove'  ? 6.70            // in front of the exhibit
+            : z.kind === 'ring'    ? 9.80            // mid-street
+            : z.kind === 'garden'  ? 26.90           // on the promenade
+            : z.kind === 'partner' ? META.radii.partner - 2.30   // the forecourt
+            :                        2.90;           // on the arena floor
+    const look = z.kind === 'wedge'   ? z.r[1] - 0.60
+               : z.kind === 'alcove'  ? META.radii.value
+               : z.kind === 'garden'  ? META.radii.garden[1] - 0.6
+               : z.kind === 'partner' ? META.radii.partner + 6.0
+               : 0;
+    return {a, r, look};
+  };
+
+  m.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    const z = zonesByKey[b.dataset.k];
+    stopTour();
+    const {a, r, look} = standIn(z);
+    /* Furniture moves, so the authored point may be occupied. Search around
+       it -- outward and inward, then off-axis -- but never leave the space's
+       own bounds: nudging a 5.0-8.3 m alcove point inward past r = 5.0 drops
+       you into the hub, and then the card names the hub. */
+    const lo = z.kind === 'garden' ? 25.70 : z.r[0] + 0.40;
+    const hi = z.kind === 'garden' ? 28.00 : z.r[1] - 0.40;
+    let bx = r * Math.cos(a), by = r * Math.sin(a);
+    if (NAV.blocked(bx, by)){
+      const cands = [];
+      for (let dr = 0.25; dr <= 3.0; dr += 0.25)
+        for (const sg of [1, -1])
+          for (const da of [0, 0.055, -0.055, 0.11, -0.11]){
+            const rr = r + sg * dr;
+            if (rr < lo || rr > hi) continue;
+            cands.push([rr, a + da]);
+          }
+      for (const [rr, aa] of cands){
+        const cx = rr * Math.cos(aa), cy = rr * Math.sin(aa);
+        if (!NAV.blocked(cx, cy)){ bx = cx; by = cy; break; }
+      }
+    }
+    player.pos.set(bx, META.eye, -by);
+    const aim = aimAt(look * Math.cos(a), look * Math.sin(a), [bx, by]);
+    player.yaw = aim.yaw; player.pitch = 0;
+    player.vel.set(0,0,0);
+    player.vy = 0; player.onGround = true;
+    setFly(false);
+    toggleMenu(false);
+    grabMouse();                                 // straight back into the tour
+  }));
+}
+
+/* ------------------------------------------------------------------ loop */
+let last = performance.now(), fpsAcc = 0, fpsN = 0, slowFrames = 0;
+let shadowClock = 0, mapClock = 0;
+let probe = null, qualityLocked = false;
+const lastShadowAt = new THREE.Vector3(1e6, 0, 0);
+let frameCount = 0;
+function frame(now){
+  requestAnimationFrame(frame);
+  frameCount++;
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (!ready) return;
+
+  if (tour) runTour(dt); else walk(dt);
+  moveWalkers(dt);
+
+  camera.position.copy(player.pos);
+  camera.rotation.set(0, 0, 0);
+  camera.rotateY(player.yaw);
+  camera.rotateX(player.pitch);
+
+  // re-seat the shadow box on the player, and only re-render it when they
+  // have actually moved -- except that the students are always moving, so the
+  // map is refreshed on a slow tick regardless
+  sun.target.position.set(player.pos.x, 0, player.pos.z);
+  sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, SUN_DIST);
+  shadowClock += dt;
+  if (player.pos.distanceToSquared(lastShadowAt) > 0.12 || shadowClock > 0.28){
+    renderer.shadowMap.needsUpdate = true;
+    lastShadowAt.copy(player.pos);
+    shadowClock = 0;
+  }
+
+  const [bx, by] = T2B(player.pos);
+  showZone(player.pos.y > 6.0 ? null : zoneAt(bx, by));
+  mapClock += dt;
+  if (mapClock > 0.1){ drawMap(); mapClock = 0; }
+
+  renderer.render(scene, camera);
+
+  fpsAcc += dt; fpsN++;
+  if (fpsAcc > 0.5){
+    const fps = fpsN / fpsAcc;
+    $('#stats').textContent =
+      `${fps.toFixed(0)} fps · ${renderer.info.render.calls} draw calls` +
+      (quality < 0.99 ? ` · ${(quality*100)|0}%` : '');
+    // Adaptive resolution as a closed loop. A naive scaler keeps cutting
+    // resolution whenever the frame rate is low -- but if the limit is the
+    // CPU, a browser frame cap or background load, cutting pixels buys
+    // nothing and just makes the picture soft. So each cut is a probe: if it
+    // did not actually help, undo it and stop trying.
+    if (probe){
+      if (fps < probe.fps * 1.08){
+        quality = probe.quality;             // no gain -> not fill-bound
+        resize();
+        qualityLocked = true;
+      }
+      probe = null;
+    } else if (!qualityLocked && fps < 40 && quality > 0.7){
+      if (++slowFrames >= 2){
+        probe = {quality, fps};
+        quality = Math.max(0.7, quality * 0.85);
+        resize();
+        slowFrames = 0;
+      }
+    } else if (!qualityLocked && fps > 56 && quality < 1){
+      if (--slowFrames <= -3){ quality = Math.min(1, quality * 1.10); resize(); slowFrames = 0; }
+    } else slowFrames = 0;
+    fpsAcc = 0; fpsN = 0;
+  }
+}
+
+/* ------------------------------------------------------------------ boot */
+async function boot(){
+  bootmsg.textContent = 'קורא את תוכנית המרחבים…';
+  META = await (await fetch(ASSETS.meta)).json();
+  META.zones.forEach(z => zonesByKey[z.key] = z);
+  NAV = makeNav(META.nav);
+  bar.style.width = '10%';
+
+  bootmsg.textContent = 'טוען את המודל התלת-ממדי…';
+  /* The geometry is Draco-compressed: 280k triangles with per-face UVs come
+     to 20 MB raw and about a fifth of that packed. The decoder is pulled
+     from the same jsdelivr CDN that already serves three.js. */
+  const loader = new GLTFLoader();
+  const draco = new DRACOLoader();
+  draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/libs/draco/');
+  draco.setDecoderConfig({type: 'js'});
+  loader.setDRACOLoader(draco);
+  const gltf = await loader.loadAsync(ASSETS.glb, e => {
+    if (e.total) bar.style.width = (10 + 78 * e.loaded / e.total).toFixed(0) + '%';
+  });
+  draco.dispose();
+  bar.style.width = '92%';
+  bootmsg.textContent = 'מכין חומרים, שילוט ותאורה…';
+
+  // the signage is typeset on canvases: the webfont must be parsed first or
+  // the browser silently substitutes a system face
+  try {
+    await Promise.all([
+      document.fonts.load('700 104px Rubik'),
+      document.fonts.load('800 74px Rubik'),
+      document.fonts.load('400 34px Heebo')
+    ]);
+    await document.fonts.ready;
+  } catch (e) { /* offline: the fallback stack still renders */ }
+
+  const root = gltf.scene;
+  scene.add(root);
+  tuneMaterials(root);
+  buildSigns(root);
+  buildWalkers(root);
+  buildMenu();
+
+  const [sx, sy] = META.spawn;
+  player.pos.set(sx, META.eye, -sy);
+  player.yaw = aimAt(0, 0, [sx, sy]).yaw;
+  resize();
+
+  // one warm-up render so shaders compile before the curtain lifts
+  renderer.compile(scene, camera);
+  renderer.render(scene, camera);
+
+  window.__t = {scene, renderer, camera, sun, player, META, NAV, walkers,
+                keys, frames: () => frameCount, isTour: () => !!tour};
+  bar.style.width = '100%';
+  ready = true;
+  $('#mapcap').textContent =
+    `בנוי ${META.areas.gross} · גן מדעים ${META.areas.garden} · ` +
+    `קמפוס ${META.areas.campus} מ"ר`;
+  setTimeout(() => $('#boot').classList.add('gone'), 260);
+  setTimeout(() => $('#boot').remove(), 1100);
+}
+
+boot().catch(err => {
+  console.error(err);
+  bootmsg.innerHTML = 'שגיאה בטעינת המודל.<br><small style="opacity:.7">' +
+    String(err.message || err).slice(0, 160) + '</small>';
+});
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

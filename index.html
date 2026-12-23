@@ -142,20 +142,6 @@
     margin-inline-start:2px}
   #help.hide{display:none}
 
-  #click{position:fixed;inset:0;display:grid;place-items:center;z-index:18;cursor:pointer;
-    background:rgba(5,8,13,.42);backdrop-filter:blur(3px)}
-  #click.gone{display:none}
-  /* Once you have been inside, the "click to move" prompt must NOT cover the
-     screen again: pressing Escape used to bring back a full-screen dim that
-     greyed out the toolbar too, so the tour and spaces buttons looked
-     disabled. After the first entry it shrinks to a pill at the bottom and
-     stops swallowing clicks. */
-  #click.resume{inset:auto 0 24px 0;display:block;place-items:unset;text-align:center;
-    background:none;backdrop-filter:none;pointer-events:none}
-  #click.resume div{display:inline-block;padding:9px 17px;font-size:12.5px;
-    pointer-events:auto;box-shadow:0 10px 30px rgba(0,0,0,.5)}
-  #click.resume small{display:none}
-
   #fly{position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:22;
     padding:7px 15px;border-radius:99px;font-size:12px;font-weight:600;
     font-family:var(--display);letter-spacing:.01em;display:none;
@@ -165,10 +151,6 @@
   #fly kbd{font-family:var(--body);font-size:10.5px;font-weight:600;
     background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.22);
     border-radius:5px;padding:2px 6px;margin:0 1px}
-  #click div{padding:16px 26px;border-radius:15px;background:rgba(11,17,28,.9);
-    border:1px solid var(--line);font-size:15px;font-weight:500;text-align:center;line-height:1.6}
-  #click small{display:block;color:var(--dim);font-size:12px;margin-top:6px;font-weight:300}
-
   #stats{position:fixed;top:66px;right:12px;font-size:11px;color:var(--dim);z-index:20;
     background:rgba(11,17,28,.72);border:1px solid var(--line);border-radius:9px;padding:6px 10px;
     font-variant-numeric:tabular-nums;font-weight:400;backdrop-filter:blur(14px)}
@@ -203,36 +185,36 @@
     #zone .blurb{font-size:12.5px}
   }
 </style>
+<link rel="stylesheet" href="./tour.css">
 </head>
-<body>
+<body class="intro">
 <canvas id="view"></canvas>
 
 <div id="boot"><div id="bootin">
-  <div class="mark">STEM</div>
+  <div class="mark"></div>
   <h1>מרכז כשירויות STEM אינטגרטיבי, רשותי</h1>
   <p id="bootmsg">טוען את המודל התלת-ממדי…</p>
   <div id="bar"><i></i></div>
-  <div class="src">התוכנית נגזרת מהתרשים הקונצנטרי שבעמ׳ 19 של מסמך התפיסה
-    ומתרשים ה-Hub שבעמ׳ 30: ליבה עגולה, טבעת ערך מוסף, רחוב טבעתי
-    ושתים-עשרה יחידות רדיאליות. הטבעות ממשיכות אל החוץ - שדרת מרחבים,
-    גן מדעים בן שתים-עשרה תחנות (עמ׳ 75) וחמישה מוסדות שותפים (עמ׳ 50).</div>
+  <div class="src">הקמפוס מדגים דרך אחת ליישם את מסמך התפיסה למרכזי כשירויות STEM רשותיים. המרחבים, המידות והפעילויות מוצגים להמחשה.</div>
 </div></div>
 
 <div id="top">
-  <div class="panel" id="brand">
+  <button class="panel" id="brand" aria-label="חזרה למבט על הקמפוס" title="מבט על הקמפוס">
     <div class="dot"></div>
-    <div><b>מרכז כשירויות STEM</b><span>סיור וירטואלי בקמפוס</span></div>
-  </div>
+    <div><b>מרכז כשירויות STEM</b><span>מבט על הקמפוס</span></div>
+  </button>
   <div id="spacer"></div>
   <button class="btn" id="btnTour">▶ סיור מונחה <kbd>Enter</kbd></button>
   <button class="btn" id="btnZones">מרחבים <kbd>M</kbd></button>
-  <button class="btn" id="btnHelp">?</button>
+  <button class="btn tool" id="light" aria-label="מעבר לשקיעה" title="מעבר לשקיעה"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 13a9 9 0 1 1-10-10 8 8 0 0 0 10 10Z"/></svg></button>
+  <button class="btn tool" id="motion" aria-label="השהיית תנועה" title="השהיית תנועה"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <button class="btn tool" id="btnHelp" aria-label="הוראות שליטה" title="הוראות שליטה">?</button>
 </div>
 
-<div class="panel" id="menu"></div>
+<div class="panel" id="menu" aria-label="בחירת מרחב"></div>
 
-<div class="panel" id="help">
-  <div class="ttl">שליטה</div>
+<div class="panel hide" id="help">
+  <div class="ttl">שליטה · H</div><div>לחיצה על המרחב מפעילה מבט עם העכבר. במגע גוררים כדי להביט ומשתמשים בג׳ויסטיק לתנועה.</div>
   <div class="row"><b>תנועה</b><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · חצים</span></div>
   <div class="row"><b>הסתכלות</b><span>עכבר</span></div>
   <div class="row"><b>ריצה</b><span><kbd>Shift</kbd></span></div>
@@ -248,7 +230,7 @@
 
 <div id="stats" dir="ltr"></div>
 
-<div class="panel" id="zone">
+<div class="panel" id="zone" inert>
   <div class="head">
     <div class="swatch" id="zsw"></div>
     <div>
@@ -258,7 +240,7 @@
     </div>
   </div>
   <p class="blurb" id="zblurb"></p>
-  <div class="kit" id="zkit"></div>
+  <details><summary>ציוד במודל</summary><div class="kit" id="zkit"></div></details>
 </div>
 
 <div class="panel" id="mapwrap">
@@ -266,8 +248,31 @@
   <div class="cap" id="mapcap"></div>
 </div>
 
-<div id="click"><div id="clicktxt">לחצו כדי להיכנס לסיור<small>WASD או חצים לתנועה · עכבר להסתכלות · רווח לקפיצה ·
-  רווח פעמיים למעוף · Enter לסיור מונחה · Esc לשחרור העכבר</small></div></div>
+<main id="home">
+ <div id="homeCopy">
+   <div class="identity"><img src="./favicon.svg" alt="">סיור בקמפוס התלת־ממדי</div>
+   <h1>מרכז כשירויות<br><bdi>STEM</bdi></h1>
+   <p>איך רעיון הופך לתוצר? בואו בעקבות התלמידים מהמעבדות אל גן המדעים ובחזרה אל הקהילה.</p>
+   <div id="actions">
+    <button id="start"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4v16l13-8z"/></svg>סיור מונחה</button>
+    <button id="explore">סיור חופשי <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m6-6-6 6 6 6"/></svg></button>
+   </div>
+ </div>
+ <nav id="shortcuts" aria-label="גישה מהירה">
+    <span>ישר אל</span>
+    <button data-go="drone"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6M8 4H3v5m13-5h5v5M3 15v5h5m13-5v5h-5M10 10h4v4h-4z"/></svg>רחפנים</button>
+    <button data-go="robot"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 7h14v12H5zM12 7V3M10 3h4M9 11v2m6-2v2M2 11v4m20-4v4M10 16h4"/></svg>רובוטיקה</button>
+    <button data-go="g_garden"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19C-2 6 15 7 20 3c0 13-5 20-15 16Zm-2 2 11-11"/></svg>הגינה החכמה</button>
+ </nav>
+ <small>הדמיה של מרכז רשותי אפשרי על פי מסמך התפיסה, יוני 2026</small>
+</main>
+<div id="transition"></div>
+<nav id="guide" class="panel" aria-label="בקרת הסיור">
+ <button id="prev" aria-label="לתחנה הקודמת"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+ <output id="progress" dir="ltr"></output>
+ <button id="hold" aria-label="השהיית הסיור"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+ <button id="next" aria-label="לתחנה הבאה"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+</nav>
 
 <div id="touch"><div id="stick"><i></i></div></div>
 
@@ -279,6 +284,8 @@
 </script>
 
 <script type="module">
+import {buildCampus} from './campus.js';
+import {prepareContent} from './content.js';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
@@ -307,9 +314,9 @@ const canvas = $('#view');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'high-performance'});
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.24;
+renderer.toneMappingExposure = 1.03;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;   // cheaper filter, 1k map
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;   // cheaper filter, 1k map
 
 let quality = 1;                       // scaled down automatically if slow
 function resize(){
@@ -317,12 +324,13 @@ function resize(){
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6) * quality);
   renderer.setSize(w, h, true);
   camera.aspect = w / h;
+  camera.fov=w/h<.8?78:62;
   camera.updateProjectionMatrix();
 }
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x8fb4da);
-scene.fog = new THREE.Fog(0xb7cfe8, 95, 260);
+scene.fog = new THREE.Fog(0xb4cbd4, 33, 165);
 
 const camera = new THREE.PerspectiveCamera(62, 1, 0.06, 420);
 
@@ -337,25 +345,26 @@ scene.environment = envRT.texture;
    gives every object a contact shadow. Light "through the roof" is invisible
    from inside, and it costs one shadow map instead of a second light with
    layer masks. */
-const sun = new THREE.DirectionalLight(0xfff3e0, 2.72);
+const sun = new THREE.DirectionalLight(0xffefda, 2.16);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.camera.near = 1;
-sun.shadow.camera.far = 60;
+sun.shadow.camera.far = 125;
 // A directional light only needs its direction; its position decides where the
 // shadow box sits. Keeping the direction fixed and re-seating the light
 // straight up-sun from the player centres a tight box on the player -- sharp
 // shadows from a 1k map instead of a blurry 2k one covering the whole site.
-const SUN_DIR = new THREE.Vector3(-0.42, 0.83, 0.37).normalize();
-const SUN_DIST = 27;
-const S = 11;
+const SUN_DIR = new THREE.Vector3(-.65,.74,.41).normalize();
+const SUN_DIST = 58;
+const S = 15;
 Object.assign(sun.shadow.camera, {left:-S, right:S, top:S, bottom:-S});
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.026;
 scene.add(sun, sun.target);
 renderer.shadowMap.autoUpdate = false;   // re-rendered on movement only
 
-scene.add(new THREE.HemisphereLight(0xd6e7fc, 0x7d7a68, 1.18));
+const hemi=new THREE.HemisphereLight(0xddebff,0xa28467,1.02);
+scene.add(hemi);
 scene.add(new THREE.AmbientLight(0xe2ecf9, 0.22));
 
 /* ------------------------------------------------------------------ state */
@@ -468,7 +477,7 @@ function buildSigns(root){
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
       map: signTexture(z.he, z.accent, z.stage), toneMapped: false
     }));
-    if (z.key === 'entry') hang(m, R.ext + 3.30, a, 3.72, true);
+    if (z.key === 'entry') continue;
     else hang(m, R.ring - 0.215, a, 2.86, false);
   }
 
@@ -517,7 +526,7 @@ function tuneMaterials(root){
     for (const m of mats){
       if (!m) continue;
       const n = (m.name || '').toLowerCase();
-      m.envMapIntensity = 1.68;
+      m.envMapIntensity = 1.06;
       if (n.includes('glass') || n === 'net'){
         glassy = true;
         m.transparent = true;
@@ -528,11 +537,11 @@ function tuneMaterials(root){
           // safety netting is a fine mesh you see straight through; at the
           // authored dark grey and 0.5 alpha it read as smoked glass instead
           m.color.setRGB(0.42, 0.44, 0.46);
-          m.opacity = 0.30;
+          m.opacity = 0.09;
           m.roughness = 0.85;
           m.envMapIntensity = 0.8;
         } else if (n.includes('sky')){
-          m.opacity = 0.09;               // clerestory and lantern: near clear
+          m.color.set(0x5798ab);m.opacity = 0.31;               // clerestory and lantern: near clear
           m.roughness = 0.03;
           m.envMapIntensity = 2.6;
         } else if (n.includes('office')){
@@ -542,7 +551,7 @@ function tuneMaterials(root){
           m.roughness = 0.07;
           m.envMapIntensity = 2.2;
         } else {
-          m.opacity = n.includes('dark') ? 0.42 : 0.16;
+          m.color.set(0x79b1b7);m.opacity = n.includes('dark') ? 0.38 : 0.18;
           m.roughness = 0.04;
           m.envMapIntensity = 2.4;
         }
@@ -567,7 +576,7 @@ function tuneMaterials(root){
         m.envMapIntensity = 1.2;
       }
       if (GROUND.includes(n) || n.startsWith('floor_')){
-        m.envMapIntensity = n.startsWith('floor_') ? 1.8 : 1.1;
+        m.envMapIntensity = n.startsWith('floor_') ? 1.05 : .74;
         for (const k of ['map', 'roughnessMap', 'normalMap'])
           if (m[k]){ m[k].anisotropy = maxAniso; m[k].needsUpdate = true; }
       }
@@ -594,7 +603,125 @@ const player = {
 /* Keyed by ACTION ('fwd', 'run', 'up'...), never by character -- see the
    keydown handler for why that matters on a Hebrew keyboard. */
 const keys = Object.create(null);
-let locked = false, tour = null, entered = false;
+let locked = false, tour = null;
+
+
+let focus=null;
+function leaveView(){
+  if(!focus)return;
+  if(focus.pos.distanceToSquared(player.pos)>.6)fade();
+  focus=null;
+}
+function frameStation(z,a){
+  const partner=z.kind==='partner';
+  const [r,t,height,target,aimY,offset]=partner?[26,-5.5,6.6,37,4.5,0]:({
+    hub:[4.36,.3,2.26,0,2.83,0],
+    val_infra:[4.83,-.65,1.98,7.5,1.48,0],
+    val_continuum:[4.75,-.3,1.91,7.86,1.8,0],
+    val_equity:[4.96,.94,2.15,7.7,1.03,-.6],
+    val_immersive:[4.93,0,1.72,7.9,1.85,0],
+    val_reality:[5.01,.68,1.82,7.9,1.58,0],
+    g_maze:[25,-4,5.3,30.8,.65,0],
+    g_fair:[25.36,.2,1.78,28.6,1.51,0],
+    g_garden:[26.7,-1,2.43,30.22,.99,.72],
+    g_escape:[25.2,4.1,3.18,31.8,1.38,0],
+    g_plaza:[31.9,-1,3.43,16,2.9,0],
+    g_track:[26.85,0,2.8,31.45,.13,0],
+    g_droneport:[25.35,0,2.1,31.2,2.9,0],
+    g_goldberg:[25.4,.1,2.04,31.35,2.37,-2.2],
+    g_infra:[25.3,-3,4.43,31,.82,0],
+    g_amphi:[26,0,1.97,33,2.36,0],
+    g_energy:[26.2,.75,2.14,31,1.12,0],
+    g_monitor:[26,-1,2.5,31.6,.89,0],
+    robot:[12.88,0,1.8,15.52,.23,0],
+    drone:[12.52,0,1.62,15.6,1.56,0],
+    entry:[15.7,.1,1.67,0,2.92,0],
+    lab_phys:[12.24,0,1.94,15.9,1.07,.7],
+    lab_bio:[12.35,-.25,1.8,15.5,.99,.9],
+    lab_chem:[12.18,0,1.87,15,.96,-.62],
+    maker:[12.15,0,1.92,15,.98,.75],
+    media:[12.34,.15,1.73,15,1.24,.36],
+    gaming:[12.18,0,1.79,15.9,1,-.88],
+    support:[12.23,0,1.74,15.7,1.04,.95]
+  }[z.key]||[]);
+  if(!r){focus=null;return}
+  const side=new THREE.Vector3(-Math.sin(a),0,-Math.cos(a));
+  const pos=POL(r,a,height).addScaledVector(side,t);
+  const targetPos=POL(target,a,aimY).addScaledVector(side,offset);
+  const aim=aimAt(...T2B(targetPos),T2B(pos));
+  focus={pos,height,yaw:aim.yaw,pitch:Math.asin((aimY-height)/pos.distanceTo(targetPos)),z};
+  player.yaw=focus.yaw;
+  player.pitch=focus.pitch;
+}
+
+let campus, intro=true, elapsed=0, dusk=false;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let moving=!reduced.matches;
+const playIcon='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4v16l13-8z"/></svg>',pauseIcon='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>';
+function setTool(id,label,icon){
+  const b=$(id);
+  b.title=label;b.setAttribute('aria-label',label);b.innerHTML=icon;
+}
+function motionButton(){
+  setTool('#motion',moving?'השהיית תנועת הדגמים':'הפעלת תנועת הדגמים',moving?pauseIcon:playIcon);
+}
+motionButton();
+$('#motion').onclick=()=>{moving=!moving;motionButton()};
+reduced.addEventListener('change',()=>{moving=!reduced.matches;motionButton()});
+$('#light').onclick=()=>{
+  dusk=!dusk;
+  setTool('#light',dusk?'מעבר לאור יום':'מעבר לשקיעה',dusk?'<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></svg>':'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 13a9 9 0 1 1-10-10 8 8 0 0 0 10 10Z"/></svg>');
+};
+function fade(){
+  if(!reduced.matches)$('#transition').animate([{opacity:.92},{opacity:0}],{duration:410,easing:'ease-out'});
+}
+function enter(){
+  if(!intro||!ready)return;
+  intro=false;
+  document.body.classList.remove('intro');
+  $('#help').classList.add('hide');
+  player.pos.set(META.spawn[0],META.eye,-META.spawn[1]);
+  player.vel.set(0,0,0);player.vy=0;
+  player.yaw=-Math.PI/2;player.pitch=.055;
+  fade();
+}
+$('#brand').onclick=()=>{
+  focus=null;stopTour();setFly(false);toggleMenu(false);intro=true;
+  document.body.classList.add('intro');fade();
+};
+$('#start').onclick=()=>startTour();
+$('#explore').onclick=()=>{enter();if(!matchMedia('(pointer:coarse)').matches)grabMouse()};
+for(const b of document.querySelectorAll('[data-go]')){
+  b.onclick=()=>$('#menu [data-k="'+b.dataset.go+'"]').click();
+}
+function setHold(){
+  setTool('#hold',tour?.paused?'המשך הסיור':'השהיית הסיור',tour?.paused?playIcon:pauseIcon);
+}
+$('#hold').onclick=()=>{if(tour){tour.paused=!tour.paused;setHold()}};
+function seek(dir){
+  if(!tour)return;
+  const base=tour.dwell>0?tour.atStop:tour.nextStop-(dir===tour.dir?0:tour.dir);
+  const index=THREE.MathUtils.clamp(base+(tour.dwell>0?dir:0),0,route.stops.length-1);
+  const stop=route.stops[index],p=atArc(stop.s);
+  $('#progress').value=(index+1)+' / '+route.stops.length;
+  Object.assign(tour,{s:stop.s,atStop:index,nextStop:index,dwell:DWELL,dir:1});
+  player.pos.set(p.x,META.eye,-p.y);
+  player.yaw=aimAt(...stop.look,[p.x,p.y]).yaw;
+  player.pitch=pitchFor(stop.zone);
+  stationView(stop.zone);fade();
+}
+$('#prev').onclick=()=>seek(-1);
+$('#next').onclick=()=>seek(1);
+const pitchFor=key=>({robot:-.52,drone:.02,g_track:-.29,g_droneport:.27,hub:.25,entry:.065}[key]||0);
+function overview(dt){
+  if(moving)elapsed+=dt;
+  const narrow=camera.aspect<1.08;
+  const a=Math.PI+(narrow?.03:.052)+.047*Math.sin(elapsed*.15);
+  const radius=narrow?44:36.5;
+  camera.position.copy(POL(radius,a,narrow?12.4:10.6));
+  camera.rotation.set(narrow?-.56:-.23,Math.PI/2+a-(narrow?0:.249),0,'YXZ');
+}
+
 
 const SPEED = 2.05, RUN = 3.9, ACCEL = 13, DAMP = 9.5;
 const FLY_SPEED = 7.4, FLY_LIFT = 5.6;
@@ -674,7 +801,7 @@ function walk(dt){
   // gentle head bob, scaled by speed -- enough to feel like walking, not seasick
   const sp = Math.hypot(player.vel.x, player.vel.z);
   player.bob += dt * sp * 8.5;
-  if (player.onGround && !player.fly)
+  if (player.onGround && !player.fly && moving)
     player.pos.y = floor + Math.sin(player.bob) * Math.min(sp, 4) * 0.0075;
 }
 
@@ -783,9 +910,12 @@ function atArc(s){
   };
 }
 
-const TOUR_SPEED = 1.45, DWELL = 3.4, EASE_IN = 2.2;
+const TOUR_SPEED = 1.45, DWELL = 7.5, EASE_IN = 2.2;
 
 function startTour(){
+  if(!ready)return;
+  leaveView();enter();document.exitPointerLock?.();toggleMenu(false);
+  document.body.classList.add('guided');
   route = route || buildRoute();
   if (!route){ return; }
   // join the route at whichever point is closest, so it never lurches
@@ -797,11 +927,15 @@ function startTour(){
   });
   const s = route.cum[best];
   tour = {s, dir: 1, dwell: 0, nextStop: nextStopIndex(s, 1)};
-  setFly(false);
+  if(s===0)Object.assign(tour,{atStop:0,nextStop:0,dwell:3.5});
+  if(tour.nextStop<0){tour.dir=-1;tour.nextStop=nextStopIndex(s,-1)}
+  setHold();setFly(false);
   $('#btnTour').classList.add('on');
   $('#btnTour').innerHTML = '■ עצירת סיור <kbd>Enter</kbd>';
 }
 function stopTour(){
+  if(tour)leaveView();
+  document.body.classList.remove('guided');
   tour = null;
   $('#btnTour').classList.remove('on');
   $('#btnTour').innerHTML = '▶ סיור מונחה <kbd>Enter</kbd>';
@@ -822,6 +956,13 @@ function easeYaw(targetYaw, dt, rate){
   player.yaw += d * Math.min(1, dt * rate);
 }
 
+function stationView(key){
+  focus=null;
+  const z=zonesByKey[key];
+  if(['robot','drone','g_track','g_droneport','g_maze','g_fair','g_garden','g_infra','g_escape','g_goldberg','p_hospital'].includes(key)||z.kind==='alcove'){
+    frameStation(z,(z.a[0]+z.a[1])/2);
+  }
+}
 function runTour(dt){
   const st = route.stops;
   const stop = tour.nextStop >= 0 ? st[tour.nextStop] : null;
@@ -831,9 +972,10 @@ function runTour(dt){
     const p = atArc(tour.s);
     player.pos.set(p.x, META.eye, -p.y);
     const cur = st[tour.atStop];
-    if (cur) easeYaw(aimAt(cur.look[0], cur.look[1], [p.x, p.y]).yaw, dt, 2.4);
-    player.pitch += (0 - player.pitch) * Math.min(1, dt * 2.0);
+    if (cur && !focus) easeYaw(aimAt(cur.look[0], cur.look[1], [p.x, p.y]).yaw, dt, 2.4);
+    player.pitch += (pitchFor(cur.zone) - player.pitch) * Math.min(1, dt * 2.0);
     if (tour.dwell <= 0){
+      leaveView();
       tour.nextStop = nextStopIndex(tour.s, tour.dir);
       if (tour.nextStop < 0){                 // reached an end: walk back
         tour.dir *= -1;
@@ -855,6 +997,7 @@ function runTour(dt){
     tour.s = stop.s;
     tour.dwell = DWELL;
     tour.atStop = tour.nextStop;
+    stationView(stop.zone);if(focus)fade();
   }
   tour.s = Math.max(0, Math.min(route.total, tour.s));
 
@@ -874,7 +1017,7 @@ function runTour(dt){
     }
   }
   easeYaw(want, dt, 2.8);
-  player.pitch += (0 - player.pitch) * Math.min(1, dt * 1.6);
+  player.pitch += ((stop?pitchFor(stop.zone)*Math.max(0,1-Math.abs(stop.s-tour.s)/3):0) - player.pitch) * Math.min(1, dt * 1.6);
 }
 
 /* ------------------------------------------------------------------ zone HUD */
@@ -902,6 +1045,7 @@ function showZone(z){
   if (z === curZone) return;
   curZone = z;
   const card = $('#zone');
+  card.inert=!z;
   if (!z){ card.classList.remove('show'); return; }
   $('#zsw').style.background = z.accent;
   const chip = $('#zstage');
@@ -910,9 +1054,8 @@ function showZone(z){
   chip.style.color = z.accent;
   chip.style.background = z.accent + '22';
   $('#zname').textContent = z.he;
-  $('#zmeta').innerHTML =
-    `<span dir="rtl">${z.area} מ&quot;ר</span><em>·</em>` +
-    `<span dir="ltr">${z.en}</span><em>·</em><span dir="rtl">${z.doc}</span>`;
+  $('#zmeta').textContent=z.doc+' · '+z.area+' מ״ר במודל';
+  $('#zone details').open=false;card.scrollTop=0;
   $('#zblurb').textContent = z.blurb;
   $('#zkit').innerHTML = z.kit.map(k => `<i>${k}</i>`).join('');
   card.classList.add('show');
@@ -931,7 +1074,7 @@ const map = $('#map'), mg = map.getContext('2d');
 let mapWide = false;
 function drawMap(){
   const R = META.radii;
-  const [mbx, mby] = T2B(player.pos);
+  const [mbx, mby] = T2B(camera.position);
   const mr = Math.hypot(mbx, mby);
   if (!mapWide && (mr > R.site + 1.0 || player.pos.y > 14)) mapWide = true;
   else if (mapWide && mr < R.site - 2.5 && player.pos.y < 11) mapWide = false;
@@ -1070,7 +1213,11 @@ const act = e => ACTION[e.code] ||
 
 let lastJumpTap = 0;
 addEventListener('keydown', e => {
+  if(!ready)return;
+  if(e.target.closest?.('button,summary')&&['Enter','Space'].includes(e.code))return;
   const a = act(e);
+  if(a||['KeyF','KeyM'].includes(e.code))enter();
+  if(a){leaveView();if(tour)stopTour()}
   if (a){
     keys[a] = true;
     if (a === 'up' || a === 'down' || a === 'fwd' || a === 'back') e.preventDefault();
@@ -1085,15 +1232,16 @@ addEventListener('keydown', e => {
   }
 
   const c = CMD[e.code] || CMD_KEY[(e.key || '').toLowerCase()];
-  if (c === 'fly') setFly(!player.fly);
+  if (c === 'fly'){leaveView();enter();stopTour();setFly(!player.fly)}
   else if (c === 'tour') tour ? stopTour() : startTour();
-  else if (c === 'menu') toggleMenu();
+  else if (c === 'menu'){enter();toggleMenu()}
   else if (c === 'help') toggleHelp();
   if (e.code === 'Enter' || e.code === 'NumpadEnter'){
     e.preventDefault(); tour ? stopTour() : startTour();
   }
-  if (e.code === 'Escape' || e.key === 'Escape') document.exitPointerLock?.();
+  if(e.code==='Escape'){document.exitPointerLock?.();toggleMenu(false);$('#help').classList.add('hide')}
 });
+document.addEventListener('pointerup',e=>{if(e.target.closest('button'))e.target.closest('button').blur()});
 addEventListener('keyup', e => { const a = act(e); if (a) keys[a] = false; });
 // losing focus mid-stride leaves a key stuck down and the visitor drifting
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -1109,18 +1257,13 @@ function grabMouse(){
     if (p && p.catch) p.catch(() => {});
   } catch (e) { /* older browsers throw instead */ }
 }
-canvas.addEventListener('click', grabMouse);
-$('#click').addEventListener('click', grabMouse);
-document.addEventListener('pointerlockchange', () => {
-  locked = document.pointerLockElement === canvas;
-  if (locked){ entered = true; toggleMenu(false); }
-  else for (const k in keys) keys[k] = false;   // no keyup arrives on unlock
-  const c = $('#click');
-  c.classList.toggle('gone', locked);
-  if (entered && !c.classList.contains('resume')){
-    c.classList.add('resume');
-    $('#clicktxt').textContent = 'לחצו על המסך כדי לחזור לתנועה';
-  }
+canvas.addEventListener('click',()=>{
+  if(!intro&&!tour&&!matchMedia('(pointer:coarse)').matches){leaveView();grabMouse()}
+});
+document.addEventListener('pointerlockchange',()=>{
+  locked=document.pointerLockElement===canvas;
+  if(locked)toggleMenu(false);
+  else for(const k in keys)keys[k]=false;
 });
 addEventListener('mousemove', e => {
   if (!locked) return;
@@ -1136,6 +1279,7 @@ canvas.addEventListener('touchstart', e => { lastTouch = e.touches[0]; }, {passi
 canvas.addEventListener('touchmove', e => {
   const t = e.touches[0];
   if (lastTouch){
+    leaveView();
     if (tour) stopTour();
     player.yaw -= (t.clientX - lastTouch.clientX) * 0.006;
     player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - (t.clientY - lastTouch.clientY) * 0.006));
@@ -1146,7 +1290,7 @@ canvas.addEventListener('touchend', () => { lastTouch = null; }, {passive:true})
 
 const stick = $('#stick'), knob = stick.querySelector('i');
 let stickId = null;
-stick.addEventListener('touchstart', e => { stickId = e.changedTouches[0].identifier; e.preventDefault(); });
+stick.addEventListener('touchstart', e => { leaveView();stickId = e.changedTouches[0].identifier; e.preventDefault(); });
 stick.addEventListener('touchmove', e => {
   for (const t of e.changedTouches){
     if (t.identifier !== stickId) continue;
@@ -1170,13 +1314,13 @@ stick.addEventListener('touchcancel', stickEnd);
    is captured a click cannot reach a button at all. */
 function toggleHelp(){
   $('#help').classList.toggle('hide');
-  $('#stats').classList.toggle('hide');
+  toggleMenu(false);
 }
 function toggleMenu(force){
   const m = $('#menu');
   const open = force === undefined ? !m.classList.contains('open') : force;
   m.classList.toggle('open', open);
-  if (open) document.exitPointerLock?.();
+  if(open){document.exitPointerLock?.();$('#help').classList.add('hide')}
 }
 $('#btnTour').addEventListener('click', () => { tour ? stopTour() : startTour(); });
 $('#btnHelp').addEventListener('click', toggleHelp);
@@ -1188,19 +1332,16 @@ addEventListener('click', e => {
 
 const GROUPS = [
   ['הליבה והרחוב הטבעתי', z => z.kind === 'hub' || z.kind === 'ring'],
-  ['טבעת הערך המוסף · עמ׳ 19', z => z.kind === 'alcove'],
-  ['אחד עשר המרחבים · פרק 11.2', z => z.kind === 'wedge'],
-  ['גן המדעים · עמ׳ 75', z => z.kind === 'garden'],
-  ['מוסדות שותפים · עמ׳ 50', z => z.kind === 'partner']
+  ['טבעת הערך המוסף', z => z.kind === 'alcove'],
+  ['אולם הכניסה ומרחבי הלמידה', z => z.kind === 'wedge'],
+  ['גן המדעים', z => z.kind === 'garden'],
+  ['דוגמאות לשותפויות · עמ׳ 44', z => z.kind === 'partner']
 ];
 
 function buildMenu(){
   const m = $('#menu');
-  const a = META.areas;
   let html = `<div class="hdr">קפיצה למרחב</div>
-    <div class="note">פרוגרמה ${a.programme} מ&quot;ר מול יעד ~${a.target} מ&quot;ר
-      במסמך · אולם מרכזי ציבורי ${a.rotunda} מ&quot;ר · ${a.gross} מ&quot;ר בנוי ·
-      גן מדעים ${a.garden} מ&quot;ר · קמפוס ${a.campus} מ&quot;ר</div>`;
+    <div class="note">36 מרחבים לבחירה. המידות והפעילויות מדגימות אפשרות אחת ליישום מסמך התפיסה.</div>`;
   for (const [title, test] of GROUPS){
     const zs = META.zones.filter(test);
     if (!zs.length) continue;
@@ -1232,6 +1373,7 @@ function buildMenu(){
   };
 
   m.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    enter();fade();
     const z = zonesByKey[b.dataset.k];
     stopTour();
     const {a, r, look} = standIn(z);
@@ -1258,12 +1400,12 @@ function buildMenu(){
     }
     player.pos.set(bx, META.eye, -by);
     const aim = aimAt(look * Math.cos(a), look * Math.sin(a), [bx, by]);
-    player.yaw = aim.yaw; player.pitch = 0;
+    player.yaw = aim.yaw; player.pitch = pitchFor(z.key);
     player.vel.set(0,0,0);
     player.vy = 0; player.onGround = true;
     setFly(false);
     toggleMenu(false);
-    grabMouse();                                 // straight back into the tour
+    frameStation(z,a);b.blur();
   }));
 }
 
@@ -1276,38 +1418,54 @@ let frameCount = 0;
 function frame(now){
   requestAnimationFrame(frame);
   frameCount++;
-  const dt = Math.min(0.05, (now - last) / 1000);
+  const rawDt=(now-last)/1000;
+  const dt = Math.min(0.05,rawDt);
   last = now;
   if (!ready) return;
 
-  if (tour) runTour(dt); else walk(dt);
-  moveWalkers(dt);
-
-  camera.position.copy(player.pos);
-  camera.rotation.set(0, 0, 0);
-  camera.rotateY(player.yaw);
-  camera.rotateX(player.pitch);
+  if(intro)overview(dt);
+  else{
+    if(tour){
+      if(!tour.paused)runTour(dt);
+      const n=(tour.dwell>0?tour.atStop:tour.nextStop)+1;
+      if($('#progress').value!==n+' / '+route.stops.length)$('#progress').value=n+' / '+route.stops.length;
+    }else walk(dt);
+    camera.position.copy(focus?focus.pos:player.pos);
+    camera.rotation.set(focus?.pitch??player.pitch,focus?.yaw??player.yaw,0,'YXZ');
+  }
+  if(moving||!walkers[0]?.placed){
+    moveWalkers(moving?dt:0);
+    if(walkers.length)walkers[0].placed=true;
+  }
+  for(const w of walkers)w.g.visible=w.g.position.distanceToSquared(camera.position)>4;
+  campus(dt,camera,dusk,moving);
 
   // re-seat the shadow box on the player, and only re-render it when they
   // have actually moved -- except that the students are always moving, so the
   // map is refreshed on a slow tick regardless
-  sun.target.position.set(player.pos.x, 0, player.pos.z);
+  const width=intro||player.pos.y>6?42:S;
+  const shadow=sun.shadow.camera;
+  if(shadow.right!==width){
+    Object.assign(shadow,{left:-width,right:width,top:width,bottom:-width});
+    shadow.updateProjectionMatrix();shadowClock=1;
+  }
+  sun.target.position.set(intro?0:player.pos.x, 0, intro?0:player.pos.z);
   sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, SUN_DIST);
   shadowClock += dt;
-  if (player.pos.distanceToSquared(lastShadowAt) > 0.12 || shadowClock > 0.28){
+  if (player.pos.distanceToSquared(lastShadowAt) > 0.12 || shadowClock > (intro?.23:.12)){
     renderer.shadowMap.needsUpdate = true;
     lastShadowAt.copy(player.pos);
     shadowClock = 0;
   }
 
   const [bx, by] = T2B(player.pos);
-  showZone(player.pos.y > 6.0 ? null : zoneAt(bx, by));
+  showZone(intro||player.pos.y>6?null:focus?focus.z:tour?.dwell>0?zonesByKey[route.stops[tour.atStop].zone]:zoneAt(bx,by));
   mapClock += dt;
-  if (mapClock > 0.1){ drawMap(); mapClock = 0; }
+  if (!intro && mapClock > 0.1){ drawMap(); mapClock = 0; }
 
   renderer.render(scene, camera);
 
-  fpsAcc += dt; fpsN++;
+  fpsAcc += rawDt; fpsN++;
   if (fpsAcc > 0.5){
     const fps = fpsN / fpsAcc;
     $('#stats').textContent =
@@ -1343,6 +1501,7 @@ function frame(now){
 async function boot(){
   bootmsg.textContent = 'קורא את תוכנית המרחבים…';
   META = await (await fetch(ASSETS.meta)).json();
+  prepareContent(META);
   META.zones.forEach(z => zonesByKey[z.key] = z);
   NAV = makeNav(META.nav);
   bar.style.width = '10%';
@@ -1377,6 +1536,7 @@ async function boot(){
   const root = gltf.scene;
   scene.add(root);
   tuneMaterials(root);
+  campus=buildCampus(scene,root,sun,SUN_DIR,hemi);
   buildSigns(root);
   buildWalkers(root);
   buildMenu();
@@ -1387,6 +1547,7 @@ async function boot(){
   resize();
 
   // one warm-up render so shaders compile before the curtain lifts
+  overview(0);
   renderer.compile(scene, camera);
   renderer.render(scene, camera);
 
@@ -1398,7 +1559,7 @@ async function boot(){
     `בנוי ${META.areas.gross} · גן מדעים ${META.areas.garden} · ` +
     `קמפוס ${META.areas.campus} מ"ר`;
   setTimeout(() => $('#boot').classList.add('gone'), 260);
-  setTimeout(() => $('#boot').remove(), 1100);
+  setTimeout(() => $('#boot')?.remove(), 1100);
 }
 
 boot().catch(err => {

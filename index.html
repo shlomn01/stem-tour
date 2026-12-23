@@ -26,16 +26,16 @@
 <meta property="og:title" content="סיור במרכז כשירויות STEM">
 <meta property="og:description" content="סיור תלת-ממדי בדפדפן: 36 מרחבים, מההאב המרכזי ועד הגינה החכמה, האמפי ושדה הרחפנים. נפתח בלי התקנה.">
 <meta property="og:url" content="https://shlomn01.github.io/stem-tour/">
-<meta property="og:image" content="https://shlomn01.github.io/stem-tour/og.jpg?v=4c95ed9dd7">
+<meta property="og:image" content="https://shlomn01.github.io/stem-tour/og.jpg?v=2b5ec27007">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="חזית מרכז כשירויות STEM עם רפפות עץ, עצים ודגלים בכניסה לקמפוס">
+<meta property="og:image:alt" content="דגם מסלולים בתנועה תחת כיפת הזכוכית בלב מרכז כשירויות STEM">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="סיור במרכז כשירויות STEM">
 <meta name="twitter:description" content="סיור תלת-ממדי בדפדפן: 36 מרחבים, מההאב המרכזי ועד הגינה החכמה, האמפי ושדה הרחפנים.">
-<meta name="twitter:image" content="https://shlomn01.github.io/stem-tour/og.jpg?v=4c95ed9dd7">
-<meta name="twitter:image:alt" content="חזית מרכז כשירויות STEM עם רפפות עץ, עצים ודגלים בכניסה לקמפוס">
+<meta name="twitter:image" content="https://shlomn01.github.io/stem-tour/og.jpg?v=2b5ec27007">
+<meta name="twitter:image:alt" content="דגם מסלולים בתנועה תחת כיפת הזכוכית בלב מרכז כשירויות STEM">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -261,6 +261,7 @@
  </div>
  <nav id="shortcuts" aria-label="גישה מהירה">
     <span>ישר אל</span>
+    <button data-go="hub"><svg aria-hidden="true" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(35 12 12)"/><ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-35 12 12)"/><circle cx="12" cy="12" r="1"/></svg>לב המרכז</button>
     <button data-go="drone"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6M8 4H3v5m13-5h5v5M3 15v5h5m13-5v5h-5M10 10h4v4h-4z"/></svg>רחפנים</button>
     <button data-go="robot"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 7h14v12H5zM12 7V3M10 3h4M9 11v2m6-2v2M2 11v4m20-4v4M10 16h4"/></svg>רובוטיקה</button>
     <button data-go="g_garden"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19C-2 6 15 7 20 3c0 13-5 20-15 16Zm-2 2 11-11"/></svg>הגינה החכמה</button>
@@ -285,12 +286,13 @@
 </script>
 
 <script type="module">
+import {makeVisitors} from './visitors.js';
 import {buildCampus} from './campus.js';
 import {prepareContent} from './content.js';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
-import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
 
 const $ = s => document.querySelector(s);
 const bootmsg = $('#bootmsg'), bar = $('#bar i');
@@ -299,7 +301,12 @@ const TAU = Math.PI * 2;
 /* ------------------------------------------------------------------ assets */
 const ASSETS = window.ASSET_URLS || {
   glb: './assets/stem_center.glb',
-  meta: './assets/scene.json'
+  meta: './assets/scene.json',
+  stone: './assets/stone.jpg',
+  normal: './assets/stone-normal.jpg',
+  wood: './assets/walnut.jpg',
+  sky: './assets/sunset.hdr',
+  floor: './assets/floor-light.png'
 };
 
 /* Blender is Z-up and the glTF is exported Y-up, so plan coordinates (bx,by)
@@ -315,7 +322,7 @@ const canvas = $('#view');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'high-performance'});
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.03;
+renderer.toneMappingExposure = .93;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;   // cheaper filter, 1k map
 
@@ -335,18 +342,14 @@ scene.fog = new THREE.Fog(0xb4cbd4, 33, 165);
 
 const camera = new THREE.PerspectiveCamera(62, 1, 0.06, 420);
 
-/* soft indoor image-based light: does most of the work of making PBR read right */
-const pmrem = new THREE.PMREMGenerator(renderer);
-pmrem.compileEquirectangularShader();
-const envRT = pmrem.fromScene(new RoomEnvironment(), 0.035);
-scene.environment = envRT.texture;
+
 
 /* Daylight. The roof, the drum roof and the ceilings are excluded from shadow
    casting (see tuneMaterials), so this single sun also lights the interior and
    gives every object a contact shadow. Light "through the roof" is invisible
    from inside, and it costs one shadow map instead of a second light with
    layer masks. */
-const sun = new THREE.DirectionalLight(0xffefda, 2.16);
+const sun = new THREE.DirectionalLight(0xffe1b3, 3.25);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.camera.near = 1;
@@ -355,16 +358,16 @@ sun.shadow.camera.far = 125;
 // shadow box sits. Keeping the direction fixed and re-seating the light
 // straight up-sun from the player centres a tight box on the player -- sharp
 // shadows from a 1k map instead of a blurry 2k one covering the whole site.
-const SUN_DIR = new THREE.Vector3(-.65,.74,.41).normalize();
+const SUN_DIR = new THREE.Vector3(-.5,.59,.84).normalize();
 const SUN_DIST = 58;
 const S = 15;
 Object.assign(sun.shadow.camera, {left:-S, right:S, top:S, bottom:-S});
-sun.shadow.bias = -0.0004;
-sun.shadow.normalBias = 0.026;
+sun.shadow.bias = -0.00015;
+sun.shadow.normalBias = 0.018;
 scene.add(sun, sun.target);
 renderer.shadowMap.autoUpdate = false;   // re-rendered on movement only
 
-const hemi=new THREE.HemisphereLight(0xddebff,0xa28467,1.02);
+const hemi=new THREE.HemisphereLight(0xddebff,0xa28467,.62);
 scene.add(hemi);
 scene.add(new THREE.AmbientLight(0xe2ecf9, 0.22));
 
@@ -496,7 +499,16 @@ function buildSigns(root){
     const m = new THREE.Mesh(big ? pgeo2 : ggeo, new THREE.MeshBasicMaterial({
       map: signTexture(z.he, z.accent, big ? '' : z.stage), toneMapped: false
     }));
-    hang(m, r, a, h, false);
+    if(z.kind==='garden'){
+      const axis=(z.a[0]+z.a[1])/2;
+      const plaza=z.key==='g_plaza',dist=plaza?26:28.05,side=plaza?-4.2:-3.1;
+      for(let face of [-1,1]){
+        const plate=face===1?m:m.clone();
+        plate.position.copy(POL(dist+face*.041,axis,h)).addScaledVector(new THREE.Vector3(-Math.sin(axis),0,-Math.cos(axis)),side);
+        plate.rotation.y=axis+face*Math.PI/2;
+        scene.add(plate);
+      }
+    }else hang(m,r,a,h,false);
   }
 
   // the four target-audience totems of p. 19, standing on the colonnade piers
@@ -616,26 +628,26 @@ function leaveView(){
 function frameStation(z,a){
   const partner=z.kind==='partner';
   const [r,t,height,target,aimY,offset]=partner?[26,-5.5,6.6,37,4.5,0]:({
-    hub:[4.36,.3,2.26,0,2.83,0],
+    hub:[6.55,.55,2.86,0,5.24,0],
     val_infra:[4.83,-.65,1.98,7.5,1.48,0],
     val_continuum:[4.75,-.3,1.91,7.86,1.8,0],
     val_equity:[4.96,.94,2.15,7.7,1.03,-.6],
     val_immersive:[4.93,0,1.72,7.9,1.85,0],
     val_reality:[5.01,.68,1.82,7.9,1.58,0],
-    g_maze:[25,-4,5.3,30.8,.65,0],
+    g_maze:[26.7,-3.65,5.9,30.8,.65,0],
     g_fair:[25.36,.2,1.78,28.6,1.51,0],
     g_garden:[26.7,-1,2.43,30.22,.99,.72],
     g_escape:[25.2,4.1,3.18,31.8,1.38,0],
     g_plaza:[31.9,-1,3.43,16,2.9,0],
     g_track:[26.85,0,2.8,31.45,.13,0],
-    g_droneport:[25.35,0,2.1,31.2,2.9,0],
+    g_droneport:[24.8,0,2.62,31.2,3.46,0],
     g_goldberg:[25.4,.1,2.04,31.35,2.37,-2.2],
     g_infra:[25.3,-3,4.43,31,.82,0],
     g_amphi:[26,0,1.97,33,2.36,0],
     g_energy:[26.2,.75,2.14,31,1.12,0],
     g_monitor:[26,-1,2.5,31.6,.89,0],
-    robot:[12.88,0,1.8,15.52,.23,0],
-    drone:[12.52,0,1.62,15.6,1.56,0],
+    robot:[12.49,0,1.84,15.52,.11,.23],
+    drone:[12.08,0,1.68,15.6,1.29,.21],
     entry:[15.7,.1,1.67,0,2.92,0],
     lab_phys:[12.24,0,1.94,15.9,1.07,.7],
     lab_bio:[12.35,-.25,1.8,15.5,.99,.9],
@@ -713,14 +725,14 @@ function seek(dir){
 }
 $('#prev').onclick=()=>seek(-1);
 $('#next').onclick=()=>seek(1);
-const pitchFor=key=>({robot:-.52,drone:.02,g_track:-.29,g_droneport:.27,hub:.25,entry:.065}[key]||0);
+const pitchFor=key=>({robot:-.52,drone:.02,g_track:-.29,g_droneport:.27,hub:.55,entry:.065}[key]||0);
 function overview(dt){
   if(moving)elapsed+=dt;
   const narrow=camera.aspect<1.08;
-  const a=Math.PI+(narrow?.03:.052)+.047*Math.sin(elapsed*.15);
-  const radius=narrow?44:36.5;
-  camera.position.copy(POL(radius,a,narrow?12.4:10.6));
-  camera.rotation.set(narrow?-.56:-.23,Math.PI/2+a-(narrow?0:.249),0,'YXZ');
+  const a=Math.PI+(narrow?0:.008)+.032*Math.sin(elapsed*.15);
+  const radius=narrow?40:34.1;
+  camera.position.copy(POL(radius,a,narrow?9.6:5.58));
+  camera.rotation.set(narrow?-.48:-.022,Math.PI/2+a-(narrow?0:.249),0,'YXZ');
 }
 
 
@@ -807,67 +819,8 @@ function walk(dt){
 }
 
 /* ------------------------------------------------------------------ students */
-/* Each walker exports as three meshes with the legs' origins at the hip. Here
-   they are re-parented into one group per person; the group is moved along its
-   lane and turned to face travel, the legs swing about their hips and the body
-   bobs on the same phase. Three objects and a sine wave is all a convincing
-   walk cycle needs at this distance. */
-const walkers = [];
-const STRIDE = 0.72;                    // metres per step
-
-function buildWalkers(root){
-  for (const w of (META.walkers || [])){
-    const body = root.getObjectByName(w.name + '_body');
-    if (!body) continue;
-    const legL = root.getObjectByName(w.name + '_legL');
-    const legR = root.getObjectByName(w.name + '_legR');
-    const g = new THREE.Group();
-    scene.add(g);
-    for (const o of [body, legL, legR]) if (o) g.add(o);
-    const item = {...w, g, body, legL, legR, s: 0};
-    if (w.kind === 'ring'){
-      item.a0 = w.phase * TAU;
-      item.s = 0;
-    } else {
-      item.s = w.phase * (w.r0 - w.r1);
-    }
-    walkers.push(item);
-  }
-}
-
-function moveWalkers(dt){
-  for (const w of walkers){
-    w.s += w.speed * dt;
-    let bx, by, hx, hy;
-    if (w.kind === 'ring'){
-      const a = w.a0 + w.dir * w.s / w.radius;
-      bx = w.radius * Math.cos(a);
-      by = w.radius * Math.sin(a);
-      hx = -Math.sin(a) * w.dir;
-      hy = Math.cos(a) * w.dir;
-    } else {
-      // in and out along the entrance axis, turning round at each end
-      const span = w.r0 - w.r1;
-      const u = ((w.s % (2 * span)) + 2 * span) % (2 * span);
-      const inward = u < span;
-      const r = inward ? w.r0 - u : w.r1 + (u - span);
-      const a = Math.PI + w.offset / r;
-      bx = r * Math.cos(a);
-      by = r * Math.sin(a);
-      hx = (inward ? -1 : 1) * Math.cos(a);
-      hy = (inward ? -1 : 1) * Math.sin(a);
-    }
-    const ph = w.s / STRIDE * Math.PI;
-    w.g.position.set(bx, Math.abs(Math.cos(ph)) * 0.021, -by);
-    // the figures are modelled facing -Y in plan, which is +Z here, so the
-    // heading angle is atan2 of the viewer-space direction against +Z
-    w.g.rotation.y = Math.atan2(hx, -hy);
-    const sw = Math.sin(ph) * 0.40;
-    if (w.legL) w.legL.rotation.x = sw;
-    if (w.legR) w.legR.rotation.x = -sw;
-    if (w.body) w.body.rotation.z = Math.sin(ph) * 0.022;
-  }
-}
+const walkers=[];
+let moveVisitors;
 
 /* ------------------------------------------------------------------ guided tour */
 const easeInOut = t => t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
@@ -1434,11 +1387,15 @@ function frame(now){
     camera.position.copy(focus?focus.pos:player.pos);
     camera.rotation.set(focus?.pitch??player.pitch,focus?.yaw??player.yaw,0,'YXZ');
   }
-  if(moving||!walkers[0]?.placed){
-    moveWalkers(moving?dt:0);
-    if(walkers.length)walkers[0].placed=true;
+  // Keep the working area in the frame on portrait displays.
+  const detail=focus?.z.key;
+  let fov=camera.aspect<.8?78:62;
+  if(detail==='robot'||detail==='drone'||detail==='g_track'||detail==='g_droneport'){
+    const half=detail==='g_track'?1.16:detail==='g_droneport'?.84:.612;
+    fov=Math.max(fov,Math.min(105,2*Math.atan(half/camera.aspect)*180/Math.PI));
   }
-  for(const w of walkers)w.g.visible=w.g.position.distanceToSquared(camera.position)>4;
+  if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
+  moveVisitors(moving?dt:0,camera);
   campus(dt,camera,dusk,moving);
 
   // re-seat the shadow box on the player, and only re-render it when they
@@ -1453,7 +1410,7 @@ function frame(now){
   sun.target.position.set(intro?0:player.pos.x, 0, intro?0:player.pos.z);
   sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, SUN_DIST);
   shadowClock += dt;
-  if (player.pos.distanceToSquared(lastShadowAt) > 0.12 || shadowClock > (intro?.23:.12)){
+  if (player.pos.distanceToSquared(lastShadowAt) > 0.12 || shadowClock >= 1 || (moving && shadowClock > (intro?.2:.09))){
     renderer.shadowMap.needsUpdate = true;
     lastShadowAt.copy(player.pos);
     shadowClock = 0;
@@ -1537,9 +1494,9 @@ async function boot(){
   const root = gltf.scene;
   scene.add(root);
   tuneMaterials(root);
-  campus=buildCampus(scene,root,sun,SUN_DIR,hemi);
+  campus=await buildCampus(scene,root,sun,SUN_DIR,hemi,renderer,ASSETS);
   buildSigns(root);
-  buildWalkers(root);
+  moveVisitors=makeVisitors(scene,META,walkers);
   buildMenu();
 
   const [sx, sy] = META.spawn;

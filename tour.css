@@ -126,3 +126,10 @@ body:not(.intro) #home,.intro :is(#zone,#mapwrap,#touch,#brand,#btnTour,#btnZone
 }
 @media(max-width:375px){#brand{display:none}#actions button,#shortcuts button{padding:0 7px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+@media(max-width:1050px){#home small{display:none}}
+@media(max-width:540px) {
+  #shortcuts{left:4vw;right:4vw;justify-content:space-between;gap:4px}
+  #shortcuts button{font-size:clamp(11px,3.15vw,14px);padding:0 2vw}
+  #shortcuts svg{display:none}
+}

@@ -8,6 +8,24 @@ export const routes = {
   atrium:{period:60,count:7,r:10.13,radius:.33},
   entry:{period:24,count:2,rx:5.92,rz:.715,radius:.33}
 };
+// The program on the lab's screen: green strip, speed up to 75 cm/s; red strip, slow down to 40.
+const SLOW=.40,FAST=.75,UP=.60,DOWN=.50;
+const lap=({rx,rz})=>{
+  const straight=2*(rx-rz),half=straight+PI*rz,mean=(SLOW+FAST)/2;
+  const t1=UP/mean,t2=t1+(straight-UP)/FAST,t3=t2+DOWN/mean;
+  return {straight,half,t1,t2,t3,end:t3+(half-straight-DOWN)/SLOW};
+};
+const lab=lap(routes.robot);
+routes.robot.period=2*lab.end;
+function program(phase){
+  const {straight,half,t1,t2,t3,end}=lab,second=phase>=.5;
+  const t=(phase*2-(second?1:0))*end;
+  const d=t<t1?SLOW*t+(FAST-SLOW)*t*t/(2*t1)
+    :t<t2?UP+FAST*(t-t1)
+    :t<t3?straight+FAST*(t-t2)-(FAST-SLOW)*(t-t2)**2/(2*(t3-t2))
+    :straight+DOWN+SLOW*(t-t3);
+  return Math.min(.999999,(d/half+(second?1:0))/2);
+}
 function stadium(length,radius,phase,out){
   const span=length-radius,straight=2*span,bend=PI*radius;
   const loop=2*(straight+bend);
@@ -25,7 +43,7 @@ function stadium(length,radius,phase,out){
 
 export function position(id,index,seconds,out={}){
   const {count,rx,rz,period,r}=routes[id];
-  const t=seconds/period+index/count,phase=t-Math.floor(t),u=TAU*phase;
+  const t=seconds/period+index/count;let phase=t-Math.floor(t);const u=TAU*phase;
   out.pitch=out.bank=out.y=0;
   if(id==='atrium'){
     const a=u+.15;
@@ -42,6 +60,7 @@ export function position(id,index,seconds,out={}){
     out.bank=Math.atan(a*rx*rz/(hypot(dx,dz)))*direction;
     out.pitch=Math.atan(a*(rx*rx-rz*rz)*cos(v)*sin(v)/hypot(dx,dz))*direction;
   }else{
+    if(id==='robot')phase=program(phase);
     stadium(rx,rz,phase,out);
     out.distance+=out.length*Math.floor(t);
     out.turn+=TAU*Math.floor(t);

@@ -259,7 +259,7 @@ function exhibits(scene,root,shade){
     mat.opacity=.17;mat.color.set(0xffffff);mat.needsUpdate=true;o.material=mat;
   });
   const modules=[];
-  for(const [id,r,a] of [['drone',15.6,11],['robot',15.5,10],['g_droneport',31.4,11],['g_track',31.4,10]]){
+  for(const [id,r,a] of [['drone',15.3,11],['robot',15.5,10],['g_droneport',31.4,11],['g_track',31.4,10]]){
     const base=new T.Group();base.name=id;
     base.position.copy(polar(r,a*PI/6,0));
     base.rotation.y=a*PI/6+PI/2;
@@ -326,6 +326,7 @@ export async function buildCampus(scene,root,sun,direction,hemi,renderer,assets)
   facadeDetails(scene,root);
   const wind=flags(scene,root);
   exhibitsGraphics(scene);
+  welcome(scene);
   const kinetic=installations(scene,random);
   entryPortal(scene);
   planting(scene,random);
@@ -405,6 +406,37 @@ function exhibitsGraphics(scene){
   board(4,7.85,0,2.44,3.15,.57,'מנבט למערכת השקיה','רצף למידה מהגן ועד לתיכון','#7fbfff');
 }
 
+/* The entrance hall's two long walls: a welcome, today's programme, and what one does here. */
+function welcome(scene){
+  const g=new T.Group(),lean=PI/12;g.rotation.y=PI-PI/2;scene.add(g);
+  const panel=(right,s,height,w,h,draw,solid=true)=>{
+    const c=document.createElement('canvas');c.width=Math.round(w*400);c.height=Math.round(h*400);
+    const x=c.getContext('2d');x.textBaseline='middle';x.direction='rtl';x.textAlign='right';draw(x,c.width,c.height);
+    const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
+    const k=right?1:-1,d=.17,m=mesh(g,new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,toneMapped:false,transparent:!solid,color:solid?0xe8e8e8:0xf2f2f2}));
+    m.position.set(k*(s*sin(lean)-d*cos(lean)),height,-(s*cos(lean)+d*sin(lean)));
+    m.rotation.y=Math.atan2(-k*cos(lean),-sin(lean));
+    if(solid){const e=mesh(g,new T.BoxGeometry(w+.07,h+.07,.05),new T.MeshStandardMaterial({color:0x1b2833,roughness:.5}));e.position.copy(m.position);e.rotation.y=m.rotation.y;e.translateZ(-.03)}
+  };
+  const say=(x,t,a,b,size,col,wt=700)=>{x.font=`${wt} ${size}px Rubik,Arial`;x.fillStyle=col;x.fillText(t,a,b)};
+  panel(true,14.35,3.72,4.4,1.25,(x,w,h)=>{say(x,'מרכז כשירויות STEM',w-20,h*.36,186,'#ffffff',800);say(x,'שואלים, בונים, בודקים ומראים',w-24,h*.78,96,'#ffd08a',500)},false);
+  panel(true,15.55,1.98,1.70,1.20,(x,w,h)=>{
+    x.fillStyle='#0c2435';x.fillRect(0,0,w,h);say(x,'מה קורה היום?',w-30,46,46,'#fff',800);
+    [['09:00','רחפנים: טיסה בין טבעות','#17b3a8'],['10:30','ביולוגיה: למה העלה נבל?','#47d17c'],['12:00','אולפן: מקליטים הסבר','#a07be0'],['14:00','רובוטיקה: מקצה שיפורים','#fca121'],['16:00','ערב מציגים להורים','#ff7a68']].forEach(([t,s,c],i)=>{
+      const y=92+i*74;x.fillStyle='#14374e';x.beginPath();x.roundRect(20,y,w-40,62,10);x.fill();x.fillStyle=c;x.fillRect(w-32,y+8,8,46);say(x,s,w-50,y+32,32,'#fff',600);x.textAlign='left';say(x,t,38,y+32,32,'#bcd6e6',600);x.textAlign='right'});
+  });
+  panel(false,13.75,3.40,4.6,1.15,(x,w,h)=>{
+    [['חוקרים','#3aa0f0'],['מתכננים','#17b3a8'],['בונים','#fca121'],['מציגים','#ff7a68']].forEach(([s,c],i)=>{
+      const X=w-230-i*458,Y=165;x.fillStyle=c;x.beginPath();x.arc(X,Y,140,0,2*PI);x.fill();x.strokeStyle='#fff';x.fillStyle='#fff';x.lineWidth=16;x.lineCap=x.lineJoin='round';x.beginPath();
+      if(i===0){x.arc(X-14,Y-14,52,0,2*PI);x.moveTo(X+26,Y+26);x.lineTo(X+72,Y+72)}
+      if(i===1){x.moveTo(X-60,Y+60);x.lineTo(X+38,Y-38);x.lineTo(X+62,Y-14);x.lineTo(X-36,Y+84);x.lineTo(X-70,Y+84);x.closePath()}
+      if(i===2){for(let k=0;k<8;k++){const a=k*PI/4;x.moveTo(X+46*Math.cos(a),Y+46*Math.sin(a));x.lineTo(X+76*Math.cos(a),Y+76*Math.sin(a))}x.moveTo(X+44,Y);x.arc(X,Y,44,0,2*PI)}
+      if(i===3){x.rect(X-72,Y-56,144,92);x.moveTo(X,Y+36);x.lineTo(X,Y+76);x.moveTo(X-42,Y+10);x.lineTo(X-10,Y-22);x.lineTo(X+12,Y-4);x.lineTo(X+42,Y-32)}
+      x.stroke();x.textAlign='center';say(x,s,X,Y+225,84,'#ffffff',700);x.textAlign='right';
+    });
+  },false);
+}
+
 function facadeDetails(scene,root){
   const fins=[],panels=[],trim=[],bays=[],caps=[];
   for(const [sector,w,stories] of [[0,22,3],[2,24,3],[4,24,2],[8,18,2],[10,20,2]]){
@@ -460,9 +492,6 @@ function flightMarkings(base){
     const pad=mesh(base,new T.PlaneGeometry(1.25,1.25),new T.MeshBasicMaterial({map:tex,alphaTest:.4}),1.16*sign,.026,.13);
     pad.rotation.x=-PI/2;
   }
-  const rails=[];
-  for(let i=0;i<14;i++)rails.push([vec((i-6.5)*.31,.029,1.26),[.16,.015,.084],.36]);
-  batches(base,box,solid(0xffb949),rails,false);
 }
 
 function flags(scene,root){

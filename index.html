@@ -189,6 +189,7 @@
 <link rel="stylesheet" href="./tour.css">
 </head>
 <body class="intro">
+<div id="roomload" role="status" hidden>מכינים את החדר…</div>
 <canvas id="view"></canvas>
 
 <div id="boot"><div id="bootin">
@@ -287,6 +288,11 @@
 
 <script type="module">
 import {makeVisitors} from './visitors.js';
+import {buildGaming} from './gaming.js';
+import {warmUp,release} from './room.js';
+import {buildMaker} from './maker.js';
+import {buildRobot} from './robot.js';
+import {STUDIOS} from './studios.js';
 import {buildCampus} from './campus.js';
 import {prepareContent} from './content.js';
 import * as THREE from 'three';
@@ -299,6 +305,8 @@ const bootmsg = $('#bootmsg'), bar = $('#bar i');
 const TAU = Math.PI * 2;
 
 /* ------------------------------------------------------------------ assets */
+/* Rooms with a light-baked model of their own, and how many people are in each. */
+const OWN = {maker: 5, robot: 5, drone: 4, media: 5, lab_phys: 4, lab_chem: 4, lab_bio: 4, ai: 5, venture: 5, support: 2};
 const ASSETS = window.ASSET_URLS || {
   glb: './assets/stem_center.glb',
   meta: './assets/scene.json',
@@ -306,7 +314,19 @@ const ASSETS = window.ASSET_URLS || {
   normal: './assets/stone-normal.jpg',
   wood: './assets/walnut.jpg',
   sky: './assets/sunset.hdr',
-  floor: './assets/floor-light.png'
+  floor: './assets/floor-light.png',
+  gaming: {
+    room: './assets/gaming/room.glb', env: './assets/gaming/env.hdr', light: './assets/gaming/light.jpg', places: './assets/gaming/places.json',
+    carpet: './assets/gaming/carpet.jpg', oak: './assets/gaming/oak.jpg',
+    art: [0, 1, 2].map(i => `./assets/gaming/art${i}.jpg`),
+    cast: [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `./assets/gaming/cast${i}.glb`)
+  },
+  crowd: {json: './assets/crowd/crowd.json', bin: './assets/crowd/crowd.bin', atlas: './assets/crowd/crowd.webp'},
+  ...Object.fromEntries(Object.entries(OWN).map(([key, people]) => {
+    const at = f => `./assets/${key}/${f}`;
+    return [key, {room: at('room.glb'), env: at('env.hdr'), light: at('light.jpg'), places: at('places.json'),
+      tex: {floor: at('floor.jpg'), oak: './assets/gaming/oak.jpg'}, cast: Array.from({length: people}, (_, i) => at(`cast${i}.glb`))}];
+  }))
 };
 
 /* Blender is Z-up and the glTF is exported Y-up, so plan coordinates (bx,by)
@@ -323,13 +343,16 @@ const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreferenc
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = .93;
+renderer.debug.checkShaderErrors = new URLSearchParams(location.search).has('debug');
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;   // cheaper filter, 1k map
 
 let quality = 1;                       // scaled down automatically if slow
+// touches the drawing buffer once; calling it with an unchanged size costs a visible stall
+const sharpness=()=>renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6) * quality);
 function resize(){
   const w = innerWidth, h = innerHeight;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6) * quality);
+  sharpness();
   renderer.setSize(w, h, true);
   camera.aspect = w / h;
   camera.fov=w/h<.8?78:62;
@@ -646,16 +669,18 @@ function frameStation(z,a){
     g_amphi:[26,0,1.97,33,2.36,0],
     g_energy:[26.2,.75,2.14,31,1.12,0],
     g_monitor:[26,-1,2.5,31.6,.89,0],
-    robot:[12.49,0,1.84,15.52,.11,.23],
+    robot:[11.80,-.10,1.80,15.60,.75,.10],
     drone:[12.08,0,1.68,15.6,1.29,.21],
     entry:[15.7,.1,1.67,0,2.92,0],
-    lab_phys:[12.24,0,1.94,15.9,1.07,.7],
-    lab_bio:[12.35,-.25,1.8,15.5,.99,.9],
-    lab_chem:[12.18,0,1.87,15,.96,-.62],
-    maker:[12.15,0,1.92,15,.98,.75],
+    lab_phys:[11.75,.1,1.80,15.6,1.18,.45],
+    lab_bio:[11.75,.1,1.80,15.5,1.25,.35],
+    lab_chem:[11.75,.1,1.80,15,1.22,.35],
+    maker:[11.72,-.75,1.80,15.4,1.10,.6],
     media:[12.34,.15,1.73,15,1.24,.36],
-    gaming:[12.18,0,1.79,15.9,1,-.88],
-    support:[12.23,0,1.74,15.7,1.04,.95]
+    gaming:[11.72,.25,1.74,16.2,1.36,0],
+    ai:[11.75,.1,1.80,15.6,1.25,.45],
+    venture:[11.75,.1,1.80,15.2,1.12,.45],
+    support:[11.75,0,1.74,15.7,1.12,.55]
   }[z.key]||[]);
   if(!r){focus=null;return}
   const side=new THREE.Vector3(-Math.sin(a),0,-Math.cos(a));
@@ -667,6 +692,42 @@ function frameStation(z,a){
   player.pitch=focus.pitch;
 }
 
+/* Rooms with their own baked model are fetched when the visitor gets near, not at start-up. */
+const rooms={
+  gaming:{build:()=>buildGaming(scene,renderer,ASSETS,zonesByKey.gaming)},
+  maker:{build:()=>buildMaker(scene,renderer,ASSETS.maker,zonesByKey.maker)},
+  robot:{build:()=>buildRobot(scene,renderer,ASSETS.robot,zonesByKey.robot)},
+  ...Object.fromEntries(Object.entries(STUDIOS).map(([key,build])=>[key,{build:()=>build(scene,renderer,ASSETS[key],zonesByKey[key])}]))
+};
+const KEEP=matchMedia('(pointer: coarse)').matches?4:6;
+function wantRoom(key){
+  const r=rooms[key];
+  if(!r||r.job||performance.now()<(r.retry||0))return;
+  if(!r.near&&Object.values(rooms).some(o=>o.job&&!o.update))return;       // one at a time, unless you are already inside
+  r.job=r.build().then(async update=>{
+    await update.ready?.(camera);
+    if(r.near)fade();
+    r.update=update;
+  }).catch(e=>{console.error(e);r.job=null;r.retry=performance.now()+8000});   // a dropped connection gets another try
+}
+function runRooms(dt){
+  let waiting=false,within=false;const kept=[];
+  for(const [key,r] of Object.entries(rooms)){
+    r.centre??=POL(14,(zonesByKey[key].a[0]+zonesByKey[key].a[1])/2,1.6);
+    const d=camera.position.distanceTo(r.centre);
+    r.near=!intro&&d<4;
+    if(!intro&&d<9)wantRoom(key);
+    if(r.update){r.update(dt,camera);within||=r.near;kept.push([d,r])}
+    else waiting||=r.near;
+  }
+  // Walk the whole building and memory stays level: the farthest room that is out of sight is put away.
+  if(kept.length>KEEP){
+    const old=kept.filter(([d,r])=>d>13&&!r.update.debug.base.visible).sort((a,b)=>b[0]-a[0])[0]?.[1];
+    if(old){release(old.update);old.update=old.job=null}
+  }
+  if($('#roomload').hidden===waiting)$('#roomload').hidden=!waiting;
+  return within;
+}
 let campus, intro=true, elapsed=0, dusk=false;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let moving=!reduced.matches;
@@ -913,7 +974,7 @@ function easeYaw(targetYaw, dt, rate){
 function stationView(key){
   focus=null;
   const z=zonesByKey[key];
-  if(['robot','drone','g_track','g_droneport','g_maze','g_fair','g_garden','g_infra','g_escape','g_goldberg','p_hospital'].includes(key)||z.kind==='alcove'){
+  if(['robot','drone','g_track','g_droneport','g_maze','g_fair','g_garden','g_infra','g_escape','g_goldberg','p_hospital'].includes(key)||rooms[key]||z.kind==='alcove'){
     frameStation(z,(z.a[0]+z.a[1])/2);
   }
 }
@@ -1107,7 +1168,7 @@ function drawMap(){
   // students on the ring, so the plan shows the place is in use
   mg.fillStyle = 'rgba(255,214,120,.85)';
   for (const w of walkers){
-    const p = w.g.position;
+    const p = w.p;
     mg.beginPath(); mg.arc(px(p.x), py(-p.z), 1.7, 0, TAU); mg.fill();
   }
 
@@ -1366,7 +1427,7 @@ function buildMenu(){
 /* ------------------------------------------------------------------ loop */
 let last = performance.now(), fpsAcc = 0, fpsN = 0, slowFrames = 0;
 let shadowClock = 0, mapClock = 0;
-let probe = null, qualityLocked = false;
+let probe = null, lockedUntil = 0, settle = 0, holdUntil = 0, hold = 30000;
 const lastShadowAt = new THREE.Vector3(1e6, 0, 0);
 let frameCount = 0;
 function frame(now){
@@ -1397,6 +1458,7 @@ function frame(now){
   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
   moveVisitors(moving?dt:0,camera);
   campus(dt,camera,dusk,moving);
+  const within=runRooms(moving?dt:0);
 
   // re-seat the shadow box on the player, and only re-render it when they
   // have actually moved -- except that the students are always moving, so the
@@ -1410,7 +1472,7 @@ function frame(now){
   sun.target.position.set(intro?0:player.pos.x, 0, intro?0:player.pos.z);
   sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, SUN_DIST);
   shadowClock += dt;
-  if (player.pos.distanceToSquared(lastShadowAt) > 0.12 || shadowClock >= 1 || (moving && shadowClock > (intro?.2:.09))){
+  if (player.pos.distanceToSquared(lastShadowAt) > 0.12 || shadowClock >= 1 || (moving && shadowClock > (intro?.2:within?.5:.09))){
     renderer.shadowMap.needsUpdate = true;
     lastShadowAt.copy(player.pos);
     shadowClock = 0;
@@ -1423,7 +1485,10 @@ function frame(now){
 
   renderer.render(scene, camera);
 
-  fpsAcc += rawDt; fpsN++;
+  // a room arriving says nothing about how fast this machine draws
+  if(Object.values(rooms).some(r=>r.job&&!r.update))settle=now+1500;
+  if(now<settle){fpsAcc=fpsN=0;probe=null;}
+  else{fpsAcc += rawDt; fpsN++;}
   if (fpsAcc > 0.5){
     const fps = fpsN / fpsAcc;
     $('#stats').textContent =
@@ -1435,21 +1500,21 @@ function frame(now){
     // nothing and just makes the picture soft. So each cut is a probe: if it
     // did not actually help, undo it and stop trying.
     if (probe){
-      if (fps < probe.fps * 1.08){
+      if (fps < probe.fps * 1.04){
         quality = probe.quality;             // no gain -> not fill-bound
-        resize();
-        qualityLocked = true;
-      }
+        sharpness();
+        lockedUntil = now + 45000;           // the next place may be different
+      } else holdUntil = now + (hold *= 2);  // it helped: wait longer each time before trying to climb back
       probe = null;
-    } else if (!qualityLocked && fps < 40 && quality > 0.7){
+    } else if (now > lockedUntil && fps < 53 && quality > 0.7){
       if (++slowFrames >= 2){
         probe = {quality, fps};
-        quality = Math.max(0.7, quality * 0.85);
-        resize();
+        quality = Math.max(0.7, quality * (fps < 42 ? 0.82 : 0.9));
+        sharpness();
         slowFrames = 0;
       }
-    } else if (!qualityLocked && fps > 56 && quality < 1){
-      if (--slowFrames <= -3){ quality = Math.min(1, quality * 1.10); resize(); slowFrames = 0; }
+    } else if (now > lockedUntil && fps > 56 && quality < 1 && now > holdUntil){
+      if (--slowFrames <= -3){ quality = Math.min(1, quality * 1.10); sharpness(); slowFrames = 0; }
     } else slowFrames = 0;
     fpsAcc = 0; fpsN = 0;
   }
@@ -1496,7 +1561,7 @@ async function boot(){
   tuneMaterials(root);
   campus=await buildCampus(scene,root,sun,SUN_DIR,hemi,renderer,ASSETS);
   buildSigns(root);
-  moveVisitors=makeVisitors(scene,META,walkers);
+  moveVisitors=await makeVisitors(scene,META,walkers,ASSETS.crowd);
   buildMenu();
 
   const [sx, sy] = META.spawn;
@@ -1504,12 +1569,34 @@ async function boot(){
   player.yaw = aimAt(0, 0, [sx, sy]).yaw;
   resize();
 
+  // Indoors first, landscape last: merged meshes have no useful centre to sort by, and what the
+  // building hides should not be shaded. (Rooms go before both: see prepare() in room.js.)
+  scene.updateMatrixWorld();
+  const mid=new THREE.Vector3(),solid=[];
+  scene.traverse(o=>{
+    if(!o.isMesh||!o.frustumCulled||[o.material].flat().some(m=>m.transparent))return;
+    let out=/^built/.test(o.name)&&(!/__C$/.test(o.name)||/grass|paving/.test(o.name));
+    if(!/^built/.test(o.name)){
+      const own=o.isInstancedMesh?o:o.geometry;own.boundingSphere||own.computeBoundingSphere();
+      out=mid.copy(own.boundingSphere.center).applyMatrix4(o.matrixWorld).length()+own.boundingSphere.radius>24;
+    }
+    if(out&&!o.renderOrder)o.renderOrder=2;
+    if(!out&&/^built/.test(o.name)&&o.visible&&!(o.material.alphaTest>0))solid.push(o);
+  });
+  // The building itself overlaps a lot from the doorway, so its depth goes down first and only the front surface is shaded.
+  const depthOnly=[0,1,2].map(side=>new THREE.MeshBasicMaterial({colorWrite:false,side}));
+  for(const o of solid){
+    const m=new THREE.Mesh(o.geometry,depthOnly[o.material.side]);m.name='depth';m.renderOrder=-9;
+    m.matrixAutoUpdate=false;m.matrix.copy(o.matrixWorld);scene.add(m);
+  }
+
   // one warm-up render so shaders compile before the curtain lifts
   overview(0);
+  warmUp(renderer);
   renderer.compile(scene, camera);
   renderer.render(scene, camera);
 
-  window.__t = {scene, renderer, camera, sun, player, META, NAV, walkers,
+  window.__t = {rooms, moveVisitors, scene, renderer, camera, sun, player, META, NAV, walkers,
                 keys, frames: () => frameCount, isTour: () => !!tour};
   bar.style.width = '100%';
   ready = true;

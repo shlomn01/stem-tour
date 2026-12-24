@@ -1,6 +1,7 @@
 import {position,routes} from './paths.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import * as T from 'three';
+import {buildYards} from './yards.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const {sin,cos,PI}=Math, TAU=PI*2;
@@ -317,7 +318,7 @@ function exhibits(scene,root,shade){
   };
 }
 
-export async function buildCampus(scene,root,sun,direction,hemi,renderer,assets){
+export async function buildCampus(scene,root,sun,direction,hemi,renderer,assets,anchors){
   const hdri=await finishes(scene,root,renderer,assets);
   const random=randomSource();
   const sky=horizon(scene,random,direction,hdri);
@@ -331,6 +332,7 @@ export async function buildCampus(scene,root,sun,direction,hemi,renderer,assets)
   entryPortal(scene);
   planting(scene,random);
   const display=fieldLab(scene);
+  const yards=buildYards(scene,anchors);
   reflectionProbe(scene,root,renderer);
   wind(0);
   let time=0,warmth=0;
@@ -339,7 +341,7 @@ export async function buildCampus(scene,root,sun,direction,hemi,renderer,assets)
   const dayFog=new T.Color(0xb4cbd4),duskFog=new T.Color(0xe1aca0);
   return (dt,camera,dusk,moving)=>{
     if(moving)time+=dt;
-    kinetic(time);display(time,camera);
+    kinetic(time);display(time,camera);yards(time,camera);
     if(camera.position.x<-7&&moving)wind(time);
     animate(time,moving?dt:0,camera);
     const goal=dusk?1:0;
@@ -560,6 +562,7 @@ async function finishes(scene,root,renderer,assets){
     m.envMapIntensity=n==='steel'||n==='alu'?1.15:n==='paving'?.72:.47;
     if(n==='steel_white'||n==='wall'||n==='render_wall')m.color.multiplyScalar(.83);
     if(n==='paving'||n==='asphalt'||n==='floor_terrazzo')m.color.multiplyScalar(.83);
+    if(n==='tarmac')m.color.multiplyScalar(1.9);
     if(n==='obsidian')m.color.set(0x25343a);
     if(['perf','metal','plastic_white'].includes(n)&&o.name.endsWith('__C')){
       const g=o.geometry,idx=g.index,p=g.attributes.position;

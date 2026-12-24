@@ -22,6 +22,8 @@ export async function makeVisitors(scene,meta,walkers,assets){
     people.push({x,y:h,z:-y,yaw,clip:CLIP[sit?'sit':'stand'][arms]||(sit?'sit':n%4?'idle':'chat'),
       who:sit?4+n%4:n%8,shirt:Math.floor(hash(n)*12),phase:hash(n+77),speed:.86+.28*hash(n+31),size:sit?1:.96+.07*hash(n+5)});
   }
+  // people at work in the partners' yards (build/blender/rooms/yards.py)
+  (meta.staff||[]).forEach(([x,y,h,yaw,clip,who,role,shirt],n)=>people.push({x,y:h,z:-y,yaw,clip,who,role,shirt,phase:hash(n+211),speed:.86+.28*hash(n+97),size:1}));
   for(const kind of ['atrium','entry'])for(let k=0;k<routes[kind].count;k++){
     const n=walkers.length,p={x:0,y:.013,z:0,yaw:0,clip:'walk',who:n%4,shirt:(n*5+1)%12,phase:0,step:0,size:1};
     walkers.push({kind,k,motion:{},p});people.push(p);
